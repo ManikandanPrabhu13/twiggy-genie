@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+sqlalchemy[asyncio]
+asyncpg
+alembic
+python-dotenv
+google-genai
+mcp
+httpx
+pytest
+pytest-asyncio
