@@ -193,3 +193,67 @@ def require_no_address_change(requested_address_id: int, current_address_id: int
             code="automatic_address_change_forbidden",
             status_code=409,
         )
+
+
+def enforce_dish_safety(
+    dish: dict[str, Any],
+    *,
+    user_diet: str | None = None,
+    user_allergens: list[str] | None = None,
+) -> None:
+    """Code-level hard filter rejecting dishes violating diet or allergen rules.
+
+    Runs independently of LLM instructions so prompt injection cannot bypass it.
+    """
+    dish_allergens = {str(a).strip().lower() for a in (dish.get("allergens") or [])}
+    blocked_allergens = {str(a).strip().lower() for a in (user_allergens or []) if str(a).strip()}
+    overlap = sorted(dish_allergens & blocked_allergens)
+    if overlap:
+        raise PolicyViolation(
+            f"Dish '{dish.get('name', dish.get('id'))}' contains restricted allergen(s): "
+            f"{', '.join(overlap)}.",
+            code="allergen_violation",
+            status_code=409,
+        )
+
+    if not user_diet:
+        return
+    diet = user_diet.strip().lower()
+    veg_type = str(dish.get("veg_type", "")).strip().lower()
+    if diet == "jain":
+        if veg_type != "veg" or not dish.get("jain_friendly"):
+            raise PolicyViolation(
+                f"Dish '{dish.get('name', dish.get('id'))}' is not Jain-friendly.",
+                code="diet_violation",
+                status_code=409,
+            )
+    elif diet == "veg":
+        if veg_type != "veg":
+            raise PolicyViolation(
+                f"Dish '{dish.get('name', dish.get('id'))}' is '{veg_type}', not vegetarian.",
+                code="diet_violation",
+                status_code=409,
+            )
+    elif diet == "eggetarian":
+        if veg_type not in ("veg", "egg"):
+            raise PolicyViolation(
+                f"Dish '{dish.get('name', dish.get('id'))}' is '{veg_type}', not eggetarian-compatible.",
+                code="diet_violation",
+                status_code=409,
+            )
+
+
+def require_high_value_confirmation(
+    total: float,
+    *,
+    threshold: float = 2000.0,
+    high_value_confirmed: bool = False,
+) -> None:
+    """Require explicit high-value confirmation when order total exceeds ₹2,000."""
+    if float(total) > threshold and high_value_confirmed is not True:
+        raise PolicyViolation(
+            f"Order total ₹{float(total):.2f} exceeds ₹{threshold:.0f}. "
+            "Explicit high-value confirmation is required before placing the order.",
+            code="high_value_confirmation_required",
+            status_code=409,
+        )

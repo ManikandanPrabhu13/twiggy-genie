@@ -10,19 +10,26 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
+from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import MCPServer
-from pydantic import ValidationError
+from pydantic import AnyHttpUrl, ValidationError
 
 from app.core import database as db
+from app.core.config import settings
+from app.core.guardrails import cart_fingerprint, confirmation_store
+from app.mcp.auth import TwiggyTokenVerifier, resolve_authenticated_user
+from mcp.server.auth.middleware.auth_context import get_access_token
 from app.policies import (
     ALLERGEN_UNKNOWN_WARNING,
     UNTRUSTED_DATA_NOTICE,
     PolicyViolation,
     annotate_dish_safety,
+    enforce_dish_safety,
     ensure_metric_honesty,
     require_address_id,
     require_explicit_cancellation,
     require_explicit_confirmation,
+    require_high_value_confirmation,
     require_limit,
     require_non_empty_id,
     require_positive_quantity,
@@ -88,9 +95,20 @@ class CommerceUnavailable(Exception):
 def create_mcp_server(
     *,
     commerce_service_factory: Callable[[], Any] | None = None,
+    enable_http_auth: bool = True,
 ) -> MCPServer:
     """Create and configure the Twiggy Genie MCPServer instance."""
     factory = commerce_service_factory or _default_commerce_service
+
+    auth_settings = None
+    token_verifier = None
+    if enable_http_auth:
+        token_verifier = TwiggyTokenVerifier()
+        auth_settings = AuthSettings(
+            issuer_url=AnyHttpUrl(settings.mcp_issuer_url),
+            resource_server_url=AnyHttpUrl(settings.mcp_resource_server_url),
+            validate_token_resource=False,
+        )
 
     server = MCPServer(
         name="twiggy-genie",
@@ -104,6 +122,8 @@ def create_mcp_server(
             "without explicit user approval after reviewing details."
         ),
         version="1.0.0",
+        token_verifier=token_verifier,
+        auth=auth_settings,
     )
 
     async def _run_commerce(fn: Callable[[CommerceService], Any]) -> dict[str, Any]:
@@ -463,6 +483,18 @@ def create_mcp_server(
         except Exception as exc:
             return _handle_exception(exc)
 
+    def _resolve_legacy_user_id(user_id: int) -> int:
+        if get_access_token() is not None:
+            auth_uid, _ = resolve_authenticated_user()
+            if user_id != auth_uid:
+                raise PolicyViolation(
+                    "Caller user_id does not match authenticated Bearer token.",
+                    code="forbidden_user_override",
+                    status_code=403,
+                )
+            return auth_uid
+        return require_user_id(user_id)
+
     # ── Commerce tools (policy-gated, PostgreSQL-backed) ─────────────────────
 
     @server.tool(
@@ -471,7 +503,7 @@ def create_mcp_server(
     )
     async def create_cart(user_id: int, restaurant_id: str) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = require_user_id(user_id)
+            uid = _resolve_legacy_user_id(user_id)
             rid = require_non_empty_id(restaurant_id, field_name="restaurant_id")
             return _ok({"cart": await svc.create_cart(uid, rid)})
 
@@ -483,7 +515,7 @@ def create_mcp_server(
     )
     async def get_cart(user_id: int, cart_id: int) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = require_user_id(user_id)
+            uid = _resolve_legacy_user_id(user_id)
             return _ok({"cart": await svc.cart(uid, cart_id)})
 
         return await _run_commerce(_op)
@@ -498,7 +530,7 @@ def create_mcp_server(
         user_id: int, cart_id: int, dish_id: str, quantity: int
     ) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = require_user_id(user_id)
+            uid = _resolve_legacy_user_id(user_id)
             did = require_non_empty_id(dish_id, field_name="dish_id")
             qty = require_positive_quantity(quantity)
             return _ok({"cart": await svc.add(uid, cart_id, did, qty)})
@@ -513,7 +545,7 @@ def create_mcp_server(
         user_id: int, cart_id: int, item_id: int, quantity: int
     ) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = require_user_id(user_id)
+            uid = _resolve_legacy_user_id(user_id)
             qty = require_positive_quantity(quantity)
             return _ok({"cart": await svc.update(uid, cart_id, item_id, qty)})
 
@@ -527,7 +559,7 @@ def create_mcp_server(
         user_id: int, cart_id: int, item_id: int
     ) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = require_user_id(user_id)
+            uid = _resolve_legacy_user_id(user_id)
             return _ok({"cart": await svc.remove(uid, cart_id, item_id)})
 
         return await _run_commerce(_op)
@@ -541,7 +573,7 @@ def create_mcp_server(
     )
     async def preview_checkout(user_id: int, cart_id: int) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = require_user_id(user_id)
+            uid = _resolve_legacy_user_id(user_id)
             preview = await svc.checkout(uid, cart_id)
             return _ok({"preview": preview})
 
@@ -563,7 +595,7 @@ def create_mcp_server(
         address_id: int,
     ) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = require_user_id(user_id)
+            uid = _resolve_legacy_user_id(user_id)
             require_explicit_confirmation(explicit_confirmation, idempotency_key)
             aid = require_address_id(address_id)
             order = await svc.confirm(
@@ -579,7 +611,7 @@ def create_mcp_server(
     )
     async def get_order(user_id: int, order_id: int) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = require_user_id(user_id)
+            uid = _resolve_legacy_user_id(user_id)
             return _ok({"order": await svc.repo.order(uid, order_id)})
 
         return await _run_commerce(_op)
@@ -590,7 +622,7 @@ def create_mcp_server(
     )
     async def get_order_tracking(user_id: int, order_id: int) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = require_user_id(user_id)
+            uid = _resolve_legacy_user_id(user_id)
             order = await svc.repo.order(uid, order_id)
             return _ok({
                 "order_id": order["id"],
@@ -604,22 +636,185 @@ def create_mcp_server(
     @server.tool(
         name="cancel_order",
         description=(
-            "Cancel an order belonging to the requesting user. NEVER call automatically; "
+            "Cancel an order belonging to the authenticated user. NEVER call automatically; "
             "requires explicit_cancellation=True from the user."
         ),
     )
     async def cancel_order(
-        user_id: int,
         order_id: int,
         explicit_cancellation: bool = False,
     ) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = require_user_id(user_id)
+            uid, _ = resolve_authenticated_user()
             require_explicit_cancellation(explicit_cancellation)
             order = await svc.transition(
                 uid, order_id, "cancelled", source="mcp_explicit_user_cancel"
             )
             return _ok({"order": order})
+
+        return await _run_commerce(_op)
+
+    # ── M3 Exact Competition Tool Aliases & Confirmation-ID Contract ─────────
+
+    @server.tool(
+        name="get_menu",
+        description="Retrieve paginated menu dishes for a restaurant by ID (competition contract tool).",
+    )
+    async def get_menu(
+        restaurant_id: str,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> dict[str, Any]:
+        return await get_restaurant_menu(restaurant_id=restaurant_id, offset=offset, limit=limit)
+
+    @server.tool(
+        name="add_to_cart",
+        description=(
+            "Add a dish to the authenticated user's open cart. Diet and allergen "
+            "restrictions are enforced strictly from the user's stored profile."
+        ),
+    )
+    async def add_to_cart(
+        cart_id: int,
+        dish_id: str,
+        quantity: int = 1,
+    ) -> dict[str, Any]:
+        async def _op(svc: CommerceService) -> dict[str, Any]:
+            uid, profile = resolve_authenticated_user()
+            did = require_non_empty_id(dish_id, field_name="dish_id")
+            qty = require_positive_quantity(quantity)
+            dish = catalogue.get_dish(did)
+            if dish is None:
+                return _err("not_found", f"Dish '{did}' not found.", status_code=404)
+            enforce_dish_safety(
+                dish, user_diet=profile.diet, user_allergens=profile.allergens
+            )
+            return _ok({"cart": await svc.add(uid, cart_id, did, qty)})
+
+        return await _run_commerce(_op)
+
+    @server.tool(
+        name="view_cart",
+        description="Retrieve the authenticated user's cart with authoritative catalogue pricing.",
+    )
+    async def view_cart(cart_id: int) -> dict[str, Any]:
+        async def _op(svc: CommerceService) -> dict[str, Any]:
+            uid, _ = resolve_authenticated_user()
+            return _ok({"cart": await svc.cart(uid, cart_id)})
+
+        return await _run_commerce(_op)
+
+    @server.tool(
+        name="preview_order",
+        description=(
+            "Preview checkout and issue a single-use, expiring confirmation_id bound to "
+            "the exact cart contents and pricing required by place_order. Does NOT create an order."
+        ),
+    )
+    async def preview_order(cart_id: int) -> dict[str, Any]:
+        async def _op(svc: CommerceService) -> dict[str, Any]:
+            uid, _ = resolve_authenticated_user()
+            preview = await svc.checkout(uid, cart_id)
+            cart_state = await svc.repo.get_cart(uid, cart_id)
+            fp = cart_fingerprint({**preview, "restaurant_id": cart_state.get("restaurant_id", "")})
+            record = confirmation_store.issue(
+                user_id=uid,
+                cart_id=cart_id,
+                total=float(preview["total"]),
+                fingerprint=fp,
+            )
+            return _ok({
+                "preview": {
+                    **preview,
+                    "confirmation_id": record.confirmation_id,
+                    "cart_fingerprint": fp,
+                    "expires_at": record.expires_at,
+                    "high_value_confirmation_required": float(preview["total"]) > 2000.0,
+                }
+            })
+
+        return await _run_commerce(_op)
+
+    @server.tool(
+        name="place_order",
+        description=(
+            "Place an order ONLY with a valid, unexpired, unused confirmation_id from "
+            "preview_order matching the exact cart fingerprint. Enforces authenticated "
+            "user diet/allergens, high-value (> ₹2,000) confirmation, and closed-restaurant rejection."
+        ),
+    )
+    async def place_order(
+        cart_id: int,
+        confirmation_id: str,
+        address_id: int,
+        high_value_confirmed: bool = False,
+    ) -> dict[str, Any]:
+        async def _op(svc: CommerceService) -> dict[str, Any]:
+            uid, profile = resolve_authenticated_user()
+            aid = require_address_id(address_id)
+            preview = await svc.checkout(uid, cart_id)
+            cart_state = await svc.repo.get_cart(uid, cart_id)
+
+            # Re-check diet/allergen safety against the authenticated profile before placing.
+            for item in preview["items"]:
+                dish = catalogue.get_dish(item["dish_id"])
+                if dish is not None:
+                    enforce_dish_safety(
+                        dish, user_diet=profile.diet, user_allergens=profile.allergens
+                    )
+
+            total = float(preview["total"])
+            fp = cart_fingerprint({**preview, "restaurant_id": cart_state.get("restaurant_id", "")})
+
+            # Validate WITHOUT consuming first so failed checks don't burn a valid token.
+            try:
+                confirmation_store.validate(
+                    confirmation_id,
+                    user_id=uid,
+                    cart_id=cart_id,
+                    expected_total=total,
+                    expected_fingerprint=fp,
+                )
+            except ValueError as exc:
+                raise PolicyViolation(
+                    str(exc), code="invalid_confirmation_id", status_code=409
+                ) from exc
+
+            require_high_value_confirmation(total, high_value_confirmed=high_value_confirmed)
+
+            # Atomically consume only after all validations succeed.
+            try:
+                rec = confirmation_store.consume(
+                    confirmation_id,
+                    user_id=uid,
+                    cart_id=cart_id,
+                    expected_total=total,
+                    expected_fingerprint=fp,
+                )
+            except ValueError as exc:
+                raise PolicyViolation(
+                    str(exc), code="invalid_confirmation_id", status_code=409
+                ) from exc
+
+            order = await svc.confirm(uid, cart_id, rec.confirmation_id, True, aid)
+            return _ok({"order": order})
+
+        return await _run_commerce(_op)
+
+    @server.tool(
+        name="track_order",
+        description="Retrieve order status and persisted status history for the authenticated user.",
+    )
+    async def track_order(order_id: int) -> dict[str, Any]:
+        async def _op(svc: CommerceService) -> dict[str, Any]:
+            uid, _ = resolve_authenticated_user()
+            order = await svc.repo.order(uid, order_id)
+            return _ok({
+                "order_id": order["id"],
+                "status": order["status"],
+                "status_history": order["status_history"],
+                "simulated": order.get("simulated", True),
+            })
 
         return await _run_commerce(_op)
 

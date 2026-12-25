@@ -1,17 +1,34 @@
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
+from app.api.auth import router as auth_router
 from app.api.catalogue import router as catalogue_router
 from app.api.chat import router as chat_router
 from app.api.commerce import router as commerce_router
 from app.core.config import settings
 from app.core.database import _engine
+from app.mcp import mcp as mcp_server
 
 
 def _parse_cors_origins(raw: str) -> list[str]:
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
+
+_mcp_http_app = mcp_server.streamable_http_app(
+    streamable_http_path="/",
+    stateless_http=True,
+    json_response=True,
+)
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    async with mcp_server.session_manager.run():
+        yield
 
 
 # Create the FastAPI application
@@ -19,6 +36,7 @@ app = FastAPI(
     title=settings.app_name,
     description="Food discovery and intelligence API",
     version="1.0.0",
+    lifespan=_lifespan,
 )
 
 app.add_middleware(
@@ -29,9 +47,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router)
 app.include_router(catalogue_router)
 app.include_router(commerce_router)
 app.include_router(chat_router)
+
+# Mount remote Streamable HTTP MCP endpoint at /mcp (M3).
+# Fail visibly at startup if MCP fails to mount — never mask errors silently.
+app.mount("/mcp", _mcp_http_app)
 
 
 # First API endpoint

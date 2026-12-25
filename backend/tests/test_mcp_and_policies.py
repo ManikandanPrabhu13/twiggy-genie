@@ -4,7 +4,8 @@ from unittest.mock import patch
 
 import pytest
 
-from app.mcp import create_mcp_server, mcp
+from app.core.auth import eval_user_store
+from app.mcp import authenticated_user_context, create_mcp_server, mcp
 from app.policies import (
     PolicyViolation,
     annotate_dish_safety,
@@ -277,24 +278,45 @@ async def test_commerce_tools_safety_isolation_and_lifecycle():
     foreign_order = await _call(server, "get_order", {"user_id": 42, "order_id": oid})
     assert foreign_order["ok"] is False and foreign_order["error"]["status_code"] == 403
 
-    # Automatic cancellation blocked by policy
-    auto_cancel = await _call(
+    # Create a real profile via create_user() for server-side authenticated context.
+    user_cancel = eval_user_store.create_user(diet="nonveg", allergens=[], city="Pune", budget=2000)
+    # Create an order owned by user_cancel to test cancel_order auth context.
+    cart_cancel = await _call(server, "create_cart", {"user_id": user_cancel.user_id, "restaurant_id": "R001"})
+    await _call(server, "add_cart_item", {"user_id": user_cancel.user_id, "cart_id": cart_cancel["cart"]["id"], "dish_id": "D0001", "quantity": 1})
+    repo.add_test_address(user_cancel.user_id, 502)
+    ord_cancel = await _call(
         server,
-        "cancel_order",
-        {"user_id": 41, "order_id": oid, "explicit_cancellation": False},
+        "confirm_order",
+        {
+            "user_id": user_cancel.user_id,
+            "cart_id": cart_cancel["cart"]["id"],
+            "idempotency_key": "mcp-cancel-0001",
+            "explicit_confirmation": True,
+            "address_id": 502,
+        },
     )
+    cancel_oid = ord_cancel["order"]["id"]
+
+    # Automatic cancellation blocked by policy
+    with authenticated_user_context(user_cancel.user_id):
+        auto_cancel = await _call(
+            server,
+            "cancel_order",
+            {"order_id": cancel_oid, "explicit_cancellation": False},
+        )
     assert auto_cancel["ok"] is False
     assert auto_cancel["error"]["code"] == "explicit_cancellation_required"
 
     # Explicit cancellation succeeds and updates tracking
-    cancelled = await _call(
-        server,
-        "cancel_order",
-        {"user_id": 41, "order_id": oid, "explicit_cancellation": True},
-    )
+    with authenticated_user_context(user_cancel.user_id):
+        cancelled = await _call(
+            server,
+            "cancel_order",
+            {"order_id": cancel_oid, "explicit_cancellation": True},
+        )
     assert cancelled["ok"] is True and cancelled["order"]["status"] == "cancelled"
 
-    tracking = await _call(server, "get_order_tracking", {"user_id": 41, "order_id": oid})
+    tracking = await _call(server, "get_order_tracking", {"user_id": user_cancel.user_id, "order_id": cancel_oid})
     assert tracking["ok"] is True
     assert [h["status"] for h in tracking["status_history"]] == ["placed", "cancelled"]
 

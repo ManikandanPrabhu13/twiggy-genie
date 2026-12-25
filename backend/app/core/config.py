@@ -7,8 +7,15 @@ them through your platform (Neon, Render) in production. Never commit secrets.
 
 from __future__ import annotations
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings
+
+_INSECURE_SECRET_DEFAULTS = frozenset({
+    "",
+    "change-me",
+    "change-me-to-a-strong-secret",
+    "secret",
+})
 
 
 class Settings(BaseSettings):
@@ -37,12 +44,24 @@ class Settings(BaseSettings):
 
     # MCP
     mcp_server_url: str = Field("http://localhost:8000", alias="MCP_SERVER_URL")
+    mcp_issuer_url: str = Field("http://localhost:8000", alias="MCP_ISSUER_URL")
+    mcp_resource_server_url: str = Field("http://localhost:8000/mcp", alias="MCP_RESOURCE_SERVER_URL")
 
     model_config = {
         "env_file": ".env",
         "env_file_encoding": "utf-8",
         "extra": "ignore",
     }
+
+    @model_validator(mode="after")
+    def _validate_production_secret(self) -> "Settings":
+        if self.app_env.strip().lower() == "production":
+            if self.secret_key.strip() in _INSECURE_SECRET_DEFAULTS or len(self.secret_key.strip()) < 32:
+                raise ValueError(
+                    "In production (APP_ENV=production), SECRET_KEY must be set to a "
+                    "non-default value of at least 32 characters."
+                )
+        return self
 
 
 settings = Settings()
