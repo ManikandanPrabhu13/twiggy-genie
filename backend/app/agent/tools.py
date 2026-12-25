@@ -46,6 +46,12 @@ class MCPToolBridge:
     def __init__(self, mcp_server: MCPServer):
         self._server = mcp_server
         self._cached_names: set[str] | None = None
+        self._cached_gemini_tools: list[Any] | None = None
+
+    def invalidate_cache(self) -> None:
+        """Clear cached tool declarations if tools are dynamically added/removed."""
+        self._cached_names = None
+        self._cached_gemini_tools = None
 
     async def list_tool_names(self) -> set[str]:
         if self._cached_names is None:
@@ -54,7 +60,10 @@ class MCPToolBridge:
         return self._cached_names
 
     async def build_gemini_tools(self) -> list[Any]:
-        """Convert registered MCP tools into google.genai types.Tool objects."""
+        """Convert registered MCP tools into google.genai types.Tool objects (cached)."""
+        if self._cached_gemini_tools is not None:
+            return self._cached_gemini_tools
+
         from google.genai import types
 
         mcp_tools = await self._server.list_tools()
@@ -67,7 +76,8 @@ class MCPToolBridge:
             )
             for t in mcp_tools
         ]
-        return [types.Tool(function_declarations=declarations)]
+        self._cached_gemini_tools = [types.Tool(function_declarations=declarations)]
+        return self._cached_gemini_tools
 
     async def execute_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         """Invoke an MCP tool safely and return a normalized JSON dictionary."""
