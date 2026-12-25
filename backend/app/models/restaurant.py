@@ -5,6 +5,8 @@ from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
+    ForeignKey,
     Float,
     Index,
     SmallInteger,
@@ -80,6 +82,19 @@ class Restaurant(Base):
         nullable=False
     )
 
+    # Branch / self-referential support: a restaurant may have a parent
+    # restaurant for grouping branches. Existing rows are NULL.
+    parent_restaurant_id: Mapped[str] = mapped_column(
+        String(10),
+        ForeignKey("restaurants.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+    branch_code: Mapped[str] = mapped_column(
+        String(20),
+        nullable=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -97,4 +112,6 @@ class Restaurant(Base):
     __table_args__ = (
         Index("ix_restaurants_city_open", "city", "is_open"),
         Index("ix_restaurants_cuisine", "cuisine"),
+        CheckConstraint("rating BETWEEN 0 AND 5", name="valid_rating"),
+        CheckConstraint("price_band BETWEEN 1 AND 3", name="valid_price_band"),
     )
