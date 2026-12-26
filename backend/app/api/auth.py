@@ -5,11 +5,14 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from app.core import database as db
 from app.core.auth import (
     create_bearer_token,
     eval_user_store,
     verify_bearer_token,
 )
+from app.core.config import settings
+from app.core.persistence import SQLAlchemyUserProfileStore
 
 router = APIRouter(prefix="/api", tags=["auth"])
 
@@ -49,19 +52,44 @@ def get_current_user_id(authorization: str | None = Header(default=None)) -> int
         raise HTTPException(401, str(exc)) from exc
 
 
+def _require_db_or_dev_fallback() -> bool:
+    """Return True to use PostgreSQL, False for dev/test in-memory fallback."""
+    if db._session_factory is not None:
+        return True
+    if settings.app_env.strip().lower() == "production":
+        raise HTTPException(
+            503,
+            "Persistent user storage is unavailable: DATABASE_URL is required in production.",
+        )
+    return False
+
+
 @router.post("/eval/token", response_model=EvalTokenResponse)
 async def mint_eval_token(body: EvalTokenRequest) -> EvalTokenResponse:
     """Create a fresh isolated evaluation user and return a usable bearer token."""
     try:
-        profile = eval_user_store.create_user(
-            diet=body.diet,
-            allergens=body.allergens,
-            city=body.city,
-            budget=body.budget,
-            address=body.address,
-            lat=body.lat,
-            lng=body.lng,
-        )
+        if _require_db_or_dev_fallback():
+            assert db._session_factory is not None
+            async with db._session_factory() as session:
+                store = SQLAlchemyUserProfileStore(session)
+                profile = await store.create_user(
+                    diet=body.diet,
+                    allergens=body.allergens,
+                    city=body.city,
+                    budget=body.budget,
+                    address=body.address,
+                )
+                await session.commit()
+        else:
+            profile = eval_user_store.create_user(
+                diet=body.diet,
+                allergens=body.allergens,
+                city=body.city,
+                budget=body.budget,
+                address=body.address,
+                lat=body.lat,
+                lng=body.lng,
+            )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     token = create_bearer_token(profile.user_id)
@@ -70,7 +98,12 @@ async def mint_eval_token(body: EvalTokenRequest) -> EvalTokenResponse:
 
 @router.get("/profile")
 async def get_profile(user_id: int = Depends(get_current_user_id)) -> dict:
-    profile = eval_user_store.get(user_id)
+    if _require_db_or_dev_fallback():
+        assert db._session_factory is not None
+        async with db._session_factory() as session:
+            profile = await SQLAlchemyUserProfileStore(session).get(user_id)
+    else:
+        profile = eval_user_store.get(user_id)
     if profile is None:
         raise HTTPException(404, "Authenticated user profile not found.")
     return profile.to_dict()
@@ -82,10 +115,14 @@ async def update_profile(
     user_id: int = Depends(get_current_user_id),
 ) -> dict:
     try:
-        profile = eval_user_store.update(
-            user_id,
-            **body.model_dump(exclude_unset=True),
-        )
+        updates = body.model_dump(exclude_unset=True)
+        if _require_db_or_dev_fallback():
+            assert db._session_factory is not None
+            async with db._session_factory() as session:
+                profile = await SQLAlchemyUserProfileStore(session).update(user_id, **updates)
+                await session.commit()
+        else:
+            profile = eval_user_store.update(user_id, **updates)
     except LookupError as exc:
         raise HTTPException(404, "Authenticated user profile not found.") from exc
     except ValueError as exc:

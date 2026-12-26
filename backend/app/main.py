@@ -10,7 +10,7 @@ from app.api.catalogue import router as catalogue_router
 from app.api.chat import router as chat_router
 from app.api.commerce import router as commerce_router
 from app.core.config import settings
-from app.core.database import _engine
+from app.core.database import _engine, dispose_engine
 from app.mcp import mcp as mcp_server
 
 
@@ -28,7 +28,10 @@ _mcp_http_app = mcp_server.streamable_http_app(
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
     async with mcp_server.session_manager.run():
-        yield
+        try:
+            yield
+        finally:
+            await dispose_engine()
 
 
 # Create the FastAPI application

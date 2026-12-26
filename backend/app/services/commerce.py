@@ -397,6 +397,17 @@ class SQLAlchemyRepository:
             return await self.order(user_id, existing.id)
 
         cartrow = await self._cart(user_id, cart["id"], for_update=True)
+
+        # Re-check idempotency after acquiring the cart lock so concurrent
+        # waiters replay the winning order instead of failing on status='ORDERED'.
+        existing = await self.session.scalar(
+            select(Order).where(Order.user_id == user_id, Order.idempotency_key == key)
+        )
+        if existing is not None:
+            if existing.cart_id != cart["id"]:
+                raise Conflict("Idempotency key belongs to another cart")
+            return await self.order(user_id, existing.id)
+
         if cartrow.status != "OPEN":
             raise Conflict("Cart is not open")
 

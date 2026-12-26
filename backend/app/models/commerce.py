@@ -319,3 +319,31 @@ class OrderConfirmation(Base):
     __table_args__ = (
         Index("ix_order_confirmations_order_time", "order_id", "confirmed_at"),
     )
+
+
+class CheckoutConfirmation(Base):
+    """Persistent single-use, expiring checkout confirmation bound to cart fingerprint."""
+
+    __tablename__ = "checkout_confirmations"
+
+    confirmation_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    cart_id: Mapped[int] = mapped_column(
+        ForeignKey("carts.id", ondelete="CASCADE"), nullable=False
+    )
+    total: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used: Mapped[bool] = mapped_column(nullable=False, default=False, server_default="false")
+    used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (
+        CheckConstraint("total >= 0", name="nonnegative_checkout_confirmation_total"),
+        Index("ix_checkout_confirmations_user_cart", "user_id", "cart_id"),
+        Index("ix_checkout_confirmations_expires_at", "expires_at"),
+    )

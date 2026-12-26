@@ -32,6 +32,7 @@ from app.models.food_intelligence import (
 from app.models.commerce import (
     Cart,
     CartItem,
+    CheckoutConfirmation,
     Order,
     OrderItem,
     OrderStatusHistory,
@@ -74,6 +75,7 @@ __all__ = [
     # Commerce
     "Cart",
     "CartItem",
+    "CheckoutConfirmation",
     "Order",
     "OrderItem",
     "OrderStatusHistory",

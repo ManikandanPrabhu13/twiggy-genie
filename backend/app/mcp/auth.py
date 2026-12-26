@@ -9,7 +9,10 @@ from contextvars import ContextVar
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import AccessToken, TokenVerifier
 
+from app.core import database as db
 from app.core.auth import UserProfile, eval_user_store, verify_bearer_token
+from app.core.config import settings
+from app.core.persistence import SQLAlchemyUserProfileStore
 from app.policies import PolicyViolation
 
 # Server-side trusted context override for in-process callers (e.g., TwiggyAgent
@@ -38,7 +41,13 @@ class TwiggyTokenVerifier(TokenVerifier):
             user_id = verify_bearer_token(token)
         except ValueError:
             return None
-        profile = eval_user_store.get(user_id)
+        if db._session_factory is not None:
+            async with db._session_factory() as session:
+                profile = await SQLAlchemyUserProfileStore(session).get(user_id)
+        elif settings.app_env.strip().lower() == "production":
+            return None
+        else:
+            profile = eval_user_store.get(user_id)
         if profile is None:
             return None
         return AccessToken(
@@ -50,8 +59,8 @@ class TwiggyTokenVerifier(TokenVerifier):
         )
 
 
-def resolve_authenticated_user() -> tuple[int, UserProfile]:
-    """Return (user_id, UserProfile) strictly from verified server-side auth context."""
+def _extract_verified_user_id() -> int:
+    """Extract verified user_id strictly from server-side auth context."""
     user_id: int | None = None
     access_token = get_access_token()
     if access_token is not None:
@@ -68,7 +77,42 @@ def resolve_authenticated_user() -> tuple[int, UserProfile]:
             code="unauthenticated",
             status_code=401,
         )
+    return user_id
+
+
+def resolve_authenticated_user() -> tuple[int, UserProfile]:
+    """Return (user_id, UserProfile) synchronously (dev/in-memory only)."""
+    user_id = _extract_verified_user_id()
+    if settings.app_env.strip().lower() == "production":
+        raise PolicyViolation(
+            "Persistent user resolution is required in production.",
+            code="service_unavailable",
+            status_code=503,
+        )
     profile = eval_user_store.get(user_id)
+    if profile is None:
+        raise PolicyViolation(
+            "Authenticated user profile not found.",
+            code="unknown_user",
+            status_code=401,
+        )
+    return user_id, profile
+
+
+async def resolve_authenticated_user_async() -> tuple[int, UserProfile]:
+    """Return (user_id, UserProfile) from PostgreSQL when configured; fail closed in prod."""
+    user_id = _extract_verified_user_id()
+    if db._session_factory is not None:
+        async with db._session_factory() as session:
+            profile = await SQLAlchemyUserProfileStore(session).get(user_id)
+    elif settings.app_env.strip().lower() == "production":
+        raise PolicyViolation(
+            "Persistent user storage is unavailable: DATABASE_URL is required in production.",
+            code="service_unavailable",
+            status_code=503,
+        )
+    else:
+        profile = eval_user_store.get(user_id)
     if profile is None:
         raise PolicyViolation(
             "Authenticated user profile not found.",

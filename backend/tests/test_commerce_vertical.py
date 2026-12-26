@@ -261,10 +261,11 @@ async def test_sqlalchemy_repository_idempotency_integrity_error_replay():
     existing_order = MagicMock(id=99, cart_id=7, user_id=41)
 
     # 1) Initial idempotency lookup returns None
-    # 2) _cart lookup returns OPEN cart row
-    # 3) address lookup returns user address
-    # 4) After IntegrityError, replay lookup returns existing_order
-    session.scalar = AsyncMock(side_effect=[None, cart_row, address_row, existing_order])
+    # 2) _cart lookup returns OPEN cart row (FOR UPDATE)
+    # 3) Post-lock idempotency re-check returns None
+    # 4) address lookup returns user address
+    # 5) After IntegrityError, replay lookup returns existing_order
+    session.scalar = AsyncMock(side_effect=[None, cart_row, None, address_row, existing_order])
 
     class _NestedTx:
         async def __aenter__(self):

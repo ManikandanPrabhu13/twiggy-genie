@@ -94,7 +94,11 @@ def test_production_secret_key_validation():
         Settings(APP_ENV="production", SECRET_KEY="change-me-to-a-strong-secret")
     with pytest.raises(ValueError, match="SECRET_KEY"):
         Settings(APP_ENV="production", SECRET_KEY="short")
-    ok = Settings(APP_ENV="production", SECRET_KEY="a" * 40)
+    ok = Settings(
+        APP_ENV="production",
+        SECRET_KEY="a" * 40,
+        DATABASE_URL="postgresql+asyncpg://user:pass@localhost:5432/twiggy_genie",
+    )
     assert ok.app_env == "production"
 
 

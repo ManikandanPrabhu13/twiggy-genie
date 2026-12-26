@@ -238,3 +238,106 @@ async def test_postgres_rollback_on_invalid_transition_and_failure(
         ).all()
         assert len(history_rows) == 1
         assert history_rows[0].new_status == "PLACED"
+
+
+async def test_postgres_user_profile_persistence_and_isolation(pg_session_factory):
+    """Verify persistent user creation, profile update, unknown-user rejection, and isolation."""
+    from app.core.persistence import SQLAlchemyUserProfileStore
+
+    created_ids: list[int] = []
+    try:
+        async with pg_session_factory() as session:
+            store = SQLAlchemyUserProfileStore(session)
+            user_a = await store.create_user(
+                diet="jain", allergens=["peanut"], city="Pune", budget=400, address="10 A Lane"
+            )
+            user_b = await store.create_user(
+                diet="nonveg", allergens=[], city="Mumbai", budget=800, address="20 B Road"
+            )
+            created_ids.extend([user_a.user_id, user_b.user_id])
+            await session.commit()
+
+        # Verify persistence across a fresh session
+        async with pg_session_factory() as session:
+            store = SQLAlchemyUserProfileStore(session)
+            loaded_a = await store.get(user_a.user_id)
+            loaded_b = await store.get(user_b.user_id)
+            assert loaded_a is not None and loaded_a.diet == "jain"
+            assert loaded_a.allergens == ["peanut"]
+            assert loaded_b is not None and loaded_b.city == "Mumbai"
+
+            # Update user A without affecting user B
+            await store.update(user_a.user_id, budget=650, allergens=["dairy"])
+            await session.commit()
+
+            # Unknown user raises LookupError and does not create a profile
+            with pytest.raises(LookupError):
+                await store.update(99999999, budget=100)
+            assert await store.get(99999999) is None
+
+        async with pg_session_factory() as session:
+            store = SQLAlchemyUserProfileStore(session)
+            reloaded_a = await store.get(user_a.user_id)
+            reloaded_b = await store.get(user_b.user_id)
+            assert reloaded_a is not None and reloaded_a.budget == 650.0
+            assert reloaded_a.allergens == ["dairy"]
+            assert reloaded_b is not None and reloaded_b.budget == 800.0
+    finally:
+        if created_ids:
+            async with pg_session_factory() as session:
+                await session.execute(delete(User).where(User.id.in_(created_ids)))
+                await session.commit()
+
+
+async def test_postgres_confirmation_persistence_expiry_fingerprint_and_concurrency(
+    pg_session_factory, pg_user_and_address
+):
+    """Verify persistent single-use confirmation IDs under concurrency on live PostgreSQL."""
+    from app.core.persistence import SQLAlchemyConfirmationStore
+
+    user_id, _ = pg_user_and_address
+
+    async with pg_session_factory() as session:
+        cart = Cart(user_id=user_id, restaurant_id="R001", status="OPEN")
+        session.add(cart)
+        await session.flush()
+        cart_id = cart.id
+        store = SQLAlchemyConfirmationStore(session)
+        expired = await store.issue(
+            user_id=user_id, cart_id=cart_id, total=200.0, fingerprint="fp-1", ttl_seconds=-5
+        )
+        active = await store.issue(
+            user_id=user_id, cart_id=cart_id, total=200.0, fingerprint="fp-good", ttl_seconds=300
+        )
+        await session.commit()
+        expired_id, active_id = expired.confirmation_id, active.confirmation_id
+
+    # Expired and mismatched fingerprint rejected in a fresh session
+    async with pg_session_factory() as session:
+        store = SQLAlchemyConfirmationStore(session)
+        with pytest.raises(ValueError, match="expired"):
+            await store.validate(
+                expired_id, user_id=user_id, cart_id=cart_id, expected_total=200.0, expected_fingerprint="fp-1"
+            )
+        with pytest.raises(ValueError, match="contents or pricing changed"):
+            await store.validate(
+                active_id, user_id=user_id, cart_id=cart_id, expected_total=200.0, expected_fingerprint="fp-other"
+            )
+
+    # Concurrent consumption: exactly one succeeds
+    async def try_consume():
+        async with pg_session_factory() as session:
+            store = SQLAlchemyConfirmationStore(session)
+            try:
+                await store.consume(
+                    active_id, user_id=user_id, cart_id=cart_id, expected_total=200.0, expected_fingerprint="fp-good"
+                )
+                await session.commit()
+                return "ok"
+            except ValueError:
+                await session.rollback()
+                return "rejected"
+
+    outcomes = await asyncio.gather(try_consume(), try_consume(), try_consume())
+    assert outcomes.count("ok") == 1
+    assert outcomes.count("rejected") == 2

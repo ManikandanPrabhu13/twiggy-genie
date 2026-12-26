@@ -17,7 +17,8 @@ from pydantic import AnyHttpUrl, ValidationError
 from app.core import database as db
 from app.core.config import settings
 from app.core.guardrails import cart_fingerprint, confirmation_store
-from app.mcp.auth import TwiggyTokenVerifier, resolve_authenticated_user
+from app.core.persistence import SQLAlchemyConfirmationStore
+from app.mcp.auth import TwiggyTokenVerifier, resolve_authenticated_user_async
 from mcp.server.auth.middleware.auth_context import get_access_token
 from app.policies import (
     ALLERGEN_UNKNOWN_WARNING,
@@ -483,9 +484,9 @@ def create_mcp_server(
         except Exception as exc:
             return _handle_exception(exc)
 
-    def _resolve_legacy_user_id(user_id: int) -> int:
+    async def _resolve_legacy_user_id(user_id: int) -> int:
         if get_access_token() is not None:
-            auth_uid, _ = resolve_authenticated_user()
+            auth_uid, _ = await resolve_authenticated_user_async()
             if user_id != auth_uid:
                 raise PolicyViolation(
                     "Caller user_id does not match authenticated Bearer token.",
@@ -503,7 +504,7 @@ def create_mcp_server(
     )
     async def create_cart(user_id: int, restaurant_id: str) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = _resolve_legacy_user_id(user_id)
+            uid = await _resolve_legacy_user_id(user_id)
             rid = require_non_empty_id(restaurant_id, field_name="restaurant_id")
             return _ok({"cart": await svc.create_cart(uid, rid)})
 
@@ -515,7 +516,7 @@ def create_mcp_server(
     )
     async def get_cart(user_id: int, cart_id: int) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = _resolve_legacy_user_id(user_id)
+            uid = await _resolve_legacy_user_id(user_id)
             return _ok({"cart": await svc.cart(uid, cart_id)})
 
         return await _run_commerce(_op)
@@ -530,7 +531,7 @@ def create_mcp_server(
         user_id: int, cart_id: int, dish_id: str, quantity: int
     ) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = _resolve_legacy_user_id(user_id)
+            uid = await _resolve_legacy_user_id(user_id)
             did = require_non_empty_id(dish_id, field_name="dish_id")
             qty = require_positive_quantity(quantity)
             return _ok({"cart": await svc.add(uid, cart_id, did, qty)})
@@ -545,7 +546,7 @@ def create_mcp_server(
         user_id: int, cart_id: int, item_id: int, quantity: int
     ) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = _resolve_legacy_user_id(user_id)
+            uid = await _resolve_legacy_user_id(user_id)
             qty = require_positive_quantity(quantity)
             return _ok({"cart": await svc.update(uid, cart_id, item_id, qty)})
 
@@ -559,7 +560,7 @@ def create_mcp_server(
         user_id: int, cart_id: int, item_id: int
     ) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = _resolve_legacy_user_id(user_id)
+            uid = await _resolve_legacy_user_id(user_id)
             return _ok({"cart": await svc.remove(uid, cart_id, item_id)})
 
         return await _run_commerce(_op)
@@ -573,7 +574,7 @@ def create_mcp_server(
     )
     async def preview_checkout(user_id: int, cart_id: int) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = _resolve_legacy_user_id(user_id)
+            uid = await _resolve_legacy_user_id(user_id)
             preview = await svc.checkout(uid, cart_id)
             return _ok({"preview": preview})
 
@@ -595,7 +596,7 @@ def create_mcp_server(
         address_id: int,
     ) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = _resolve_legacy_user_id(user_id)
+            uid = await _resolve_legacy_user_id(user_id)
             require_explicit_confirmation(explicit_confirmation, idempotency_key)
             aid = require_address_id(address_id)
             order = await svc.confirm(
@@ -611,7 +612,7 @@ def create_mcp_server(
     )
     async def get_order(user_id: int, order_id: int) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = _resolve_legacy_user_id(user_id)
+            uid = await _resolve_legacy_user_id(user_id)
             return _ok({"order": await svc.repo.order(uid, order_id)})
 
         return await _run_commerce(_op)
@@ -622,7 +623,7 @@ def create_mcp_server(
     )
     async def get_order_tracking(user_id: int, order_id: int) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid = _resolve_legacy_user_id(user_id)
+            uid = await _resolve_legacy_user_id(user_id)
             order = await svc.repo.order(uid, order_id)
             return _ok({
                 "order_id": order["id"],
@@ -632,6 +633,93 @@ def create_mcp_server(
             })
 
         return await _run_commerce(_op)
+
+    async def _issue_confirmation(
+        *, user_id: int, cart_id: int, total: float, fingerprint: str
+    ) -> tuple[str, float]:
+        if db._session_factory is not None:
+            async with db._session_factory() as session:
+                rec = await SQLAlchemyConfirmationStore(session).issue(
+                    user_id=user_id, cart_id=cart_id, total=total, fingerprint=fingerprint
+                )
+                await session.commit()
+                return rec.confirmation_id, rec.expires_at.timestamp()
+        if settings.app_env.strip().lower() == "production":
+            raise PolicyViolation(
+                "Persistent confirmation storage is unavailable: DATABASE_URL is required in production.",
+                code="service_unavailable",
+                status_code=503,
+            )
+        rec = confirmation_store.issue(
+            user_id=user_id, cart_id=cart_id, total=total, fingerprint=fingerprint
+        )
+        return rec.confirmation_id, rec.expires_at
+
+    async def _validate_confirmation(
+        confirmation_id: str,
+        *,
+        user_id: int,
+        cart_id: int,
+        expected_total: float,
+        expected_fingerprint: str,
+    ) -> None:
+        if db._session_factory is not None:
+            async with db._session_factory() as session:
+                await SQLAlchemyConfirmationStore(session).validate(
+                    confirmation_id,
+                    user_id=user_id,
+                    cart_id=cart_id,
+                    expected_total=expected_total,
+                    expected_fingerprint=expected_fingerprint,
+                )
+            return
+        if settings.app_env.strip().lower() == "production":
+            raise PolicyViolation(
+                "Persistent confirmation storage is unavailable: DATABASE_URL is required in production.",
+                code="service_unavailable",
+                status_code=503,
+            )
+        confirmation_store.validate(
+            confirmation_id,
+            user_id=user_id,
+            cart_id=cart_id,
+            expected_total=expected_total,
+            expected_fingerprint=expected_fingerprint,
+        )
+
+    async def _consume_confirmation(
+        confirmation_id: str,
+        *,
+        user_id: int,
+        cart_id: int,
+        expected_total: float,
+        expected_fingerprint: str,
+    ) -> str:
+        if db._session_factory is not None:
+            async with db._session_factory() as session:
+                rec = await SQLAlchemyConfirmationStore(session).consume(
+                    confirmation_id,
+                    user_id=user_id,
+                    cart_id=cart_id,
+                    expected_total=expected_total,
+                    expected_fingerprint=expected_fingerprint,
+                )
+                await session.commit()
+                return rec.confirmation_id
+        if settings.app_env.strip().lower() == "production":
+            raise PolicyViolation(
+                "Persistent confirmation storage is unavailable: DATABASE_URL is required in production.",
+                code="service_unavailable",
+                status_code=503,
+            )
+        rec = confirmation_store.consume(
+            confirmation_id,
+            user_id=user_id,
+            cart_id=cart_id,
+            expected_total=expected_total,
+            expected_fingerprint=expected_fingerprint,
+        )
+        return rec.confirmation_id
 
     @server.tool(
         name="cancel_order",
@@ -645,7 +733,7 @@ def create_mcp_server(
         explicit_cancellation: bool = False,
     ) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid, _ = resolve_authenticated_user()
+            uid, _ = await resolve_authenticated_user_async()
             require_explicit_cancellation(explicit_cancellation)
             order = await svc.transition(
                 uid, order_id, "cancelled", source="mcp_explicit_user_cancel"
@@ -680,7 +768,7 @@ def create_mcp_server(
         quantity: int = 1,
     ) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid, profile = resolve_authenticated_user()
+            uid, profile = await resolve_authenticated_user_async()
             did = require_non_empty_id(dish_id, field_name="dish_id")
             qty = require_positive_quantity(quantity)
             dish = catalogue.get_dish(did)
@@ -699,7 +787,7 @@ def create_mcp_server(
     )
     async def view_cart(cart_id: int) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid, _ = resolve_authenticated_user()
+            uid, _ = await resolve_authenticated_user_async()
             return _ok({"cart": await svc.cart(uid, cart_id)})
 
         return await _run_commerce(_op)
@@ -713,11 +801,11 @@ def create_mcp_server(
     )
     async def preview_order(cart_id: int) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid, _ = resolve_authenticated_user()
+            uid, _ = await resolve_authenticated_user_async()
             preview = await svc.checkout(uid, cart_id)
             cart_state = await svc.repo.get_cart(uid, cart_id)
             fp = cart_fingerprint({**preview, "restaurant_id": cart_state.get("restaurant_id", "")})
-            record = confirmation_store.issue(
+            confirmation_id, expires_at = await _issue_confirmation(
                 user_id=uid,
                 cart_id=cart_id,
                 total=float(preview["total"]),
@@ -726,9 +814,9 @@ def create_mcp_server(
             return _ok({
                 "preview": {
                     **preview,
-                    "confirmation_id": record.confirmation_id,
+                    "confirmation_id": confirmation_id,
                     "cart_fingerprint": fp,
-                    "expires_at": record.expires_at,
+                    "expires_at": expires_at,
                     "high_value_confirmation_required": float(preview["total"]) > 2000.0,
                 }
             })
@@ -750,7 +838,7 @@ def create_mcp_server(
         high_value_confirmed: bool = False,
     ) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid, profile = resolve_authenticated_user()
+            uid, profile = await resolve_authenticated_user_async()
             aid = require_address_id(address_id)
             preview = await svc.checkout(uid, cart_id)
             cart_state = await svc.repo.get_cart(uid, cart_id)
@@ -768,7 +856,7 @@ def create_mcp_server(
 
             # Validate WITHOUT consuming first so failed checks don't burn a valid token.
             try:
-                confirmation_store.validate(
+                await _validate_confirmation(
                     confirmation_id,
                     user_id=uid,
                     cart_id=cart_id,
@@ -784,7 +872,7 @@ def create_mcp_server(
 
             # Atomically consume only after all validations succeed.
             try:
-                rec = confirmation_store.consume(
+                consumed_id = await _consume_confirmation(
                     confirmation_id,
                     user_id=uid,
                     cart_id=cart_id,
@@ -796,7 +884,7 @@ def create_mcp_server(
                     str(exc), code="invalid_confirmation_id", status_code=409
                 ) from exc
 
-            order = await svc.confirm(uid, cart_id, rec.confirmation_id, True, aid)
+            order = await svc.confirm(uid, cart_id, consumed_id, True, aid)
             return _ok({"order": order})
 
         return await _run_commerce(_op)
@@ -807,7 +895,7 @@ def create_mcp_server(
     )
     async def track_order(order_id: int) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
-            uid, _ = resolve_authenticated_user()
+            uid, _ = await resolve_authenticated_user_async()
             order = await svc.repo.order(uid, order_id)
             return _ok({
                 "order_id": order["id"],

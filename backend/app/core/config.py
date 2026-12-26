@@ -54,12 +54,16 @@ class Settings(BaseSettings):
     }
 
     @model_validator(mode="after")
-    def _validate_production_secret(self) -> "Settings":
+    def _validate_production_config(self) -> "Settings":
         if self.app_env.strip().lower() == "production":
             if self.secret_key.strip() in _INSECURE_SECRET_DEFAULTS or len(self.secret_key.strip()) < 32:
                 raise ValueError(
                     "In production (APP_ENV=production), SECRET_KEY must be set to a "
                     "non-default value of at least 32 characters."
+                )
+            if not self.database_url.strip():
+                raise ValueError(
+                    "In production (APP_ENV=production), DATABASE_URL must be configured."
                 )
         return self
 

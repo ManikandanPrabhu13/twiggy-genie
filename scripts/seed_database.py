@@ -49,7 +49,7 @@ async def seed() -> tuple[int, int, int]:
         {
             "id": row["id"], "name": row["name"], "city": row["city"],
             "cuisine": row["cuisine"], "description": row["description"],
-            "latitude": row["lat"], "longitude": row["lng"],
+            "lat": row["lat"], "lng": row["lng"],
             "rating": row["rating"], "open_hours": row["open_hours"],
             "is_open": row["is_open"], "price_band": row["price_band"],
         }
