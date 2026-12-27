@@ -49,6 +49,22 @@ def rebuild_indexes() -> None:
         for rid, items in by_restaurant.items()
         if any(d.get("spice_level") is not None for d in items)
     }
+    _RESTAURANT_MIN_PREP: dict[str, int] = {
+        rid: min(int(d["prep_minutes"]) for d in items if d.get("prep_minutes") is not None)
+        for rid, items in by_restaurant.items()
+        if any(d.get("prep_minutes") is not None for d in items)
+    }
+    _RESTAURANT_DIETS: dict[str, frozenset[str]] = {
+        rid: frozenset(str(d.get("veg_type", "")).strip().lower() for d in items if d.get("veg_type"))
+        for rid, items in by_restaurant.items()
+    }
+    _RESTAURANT_HAS_JAIN: dict[str, bool] = {
+        rid: any(
+            str(d.get("veg_type", "")).strip().lower() == "veg" and bool(d.get("jain_friendly"))
+            for d in items
+        )
+        for rid, items in by_restaurant.items()
+    }
 
     _RESTAURANT_SEARCH_INDEX = [
         (
@@ -60,6 +76,9 @@ def rebuild_indexes() -> None:
             _RESTAURANT_MIN_DISH_PRICE.get(r["id"]),
             _RESTAURANT_MIN_SPICE.get(r["id"]),
             float(r["rating"]) if r.get("rating") is not None else None,
+            _RESTAURANT_MIN_PREP.get(r["id"]),
+            _RESTAURANT_DIETS.get(r["id"], frozenset()),
+            _RESTAURANT_HAS_JAIN.get(r["id"], False),
         )
         for r in RESTAURANTS
     ]
@@ -77,12 +96,20 @@ def search_restaurants(
     max_budget: float | None = None,
     max_spice: int | None = None,
     min_rating: float | None = None,
+    diet: str | None = None,
+    delivery_lat: float | None = None,
+    delivery_lng: float | None = None,
+    max_eta_minutes: int | None = None,
     offset: int = 0,
     limit: int = 20,
 ) -> list[dict[str, Any]]:
+    from app.services.eta import compute_delivery_eta
+
     needle = q.casefold() if q else None
     city_cf = city.casefold() if city else None
     cuisine_cf = cuisine.casefold() if cuisine else None
+    diet_cf = diet.strip().lower() if diet else None
+    has_coords = delivery_lat is not None and delivery_lng is not None
 
     if (
         not needle
@@ -92,13 +119,27 @@ def search_restaurants(
         and max_budget is None
         and max_spice is None
         and min_rating is None
+        and not diet_cf
+        and not (has_coords and max_eta_minutes is not None)
     ):
         return RESTAURANTS[offset:offset + limit]
 
     results: list[dict[str, Any]] = []
     end = offset + limit
     matched = 0
-    for row, text_cf, row_city_cf, row_cuisine_cf, row_band, min_dish_price, min_spice, row_rating in _RESTAURANT_SEARCH_INDEX:
+    for (
+        row,
+        text_cf,
+        row_city_cf,
+        row_cuisine_cf,
+        row_band,
+        min_dish_price,
+        min_spice,
+        row_rating,
+        min_prep,
+        row_diets,
+        has_jain,
+    ) in _RESTAURANT_SEARCH_INDEX:
         if city_cf and row_city_cf != city_cf:
             continue
         if price_band is not None and row_band != price_band:
@@ -111,6 +152,25 @@ def search_restaurants(
                 continue
         if min_rating is not None:
             if row_rating is None or row_rating < min_rating:
+                continue
+        if diet_cf:
+            if diet_cf == "nonveg" and "nonveg" not in row_diets:
+                continue
+            elif diet_cf == "veg" and "veg" not in row_diets:
+                continue
+            elif diet_cf in ("eggetarian", "egg") and not (row_diets & {"veg", "egg"}):
+                continue
+            elif diet_cf == "jain" and not has_jain:
+                continue
+        if has_coords and max_eta_minutes is not None:
+            eta = compute_delivery_eta(
+                restaurant_lat=row.get("lat"),
+                restaurant_lng=row.get("lng"),
+                delivery_lat=delivery_lat,
+                delivery_lng=delivery_lng,
+                prep_minutes=min_prep,
+            )
+            if eta is None or eta.total_eta_minutes > max_eta_minutes:
                 continue
         if cuisine_cf and cuisine_cf not in row_cuisine_cf:
             continue
