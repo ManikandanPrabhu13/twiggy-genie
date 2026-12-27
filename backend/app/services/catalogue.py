@@ -44,6 +44,11 @@ def rebuild_indexes() -> None:
         for rid, items in by_restaurant.items()
         if items
     }
+    _RESTAURANT_MIN_SPICE: dict[str, int] = {
+        rid: min(int(d["spice_level"]) for d in items if d.get("spice_level") is not None)
+        for rid, items in by_restaurant.items()
+        if any(d.get("spice_level") is not None for d in items)
+    }
 
     _RESTAURANT_SEARCH_INDEX = [
         (
@@ -53,6 +58,8 @@ def rebuild_indexes() -> None:
             r["cuisine"].casefold(),
             r["price_band"],
             _RESTAURANT_MIN_DISH_PRICE.get(r["id"]),
+            _RESTAURANT_MIN_SPICE.get(r["id"]),
+            float(r["rating"]) if r.get("rating") is not None else None,
         )
         for r in RESTAURANTS
     ]
@@ -68,6 +75,8 @@ def search_restaurants(
     cuisine: str | None = None,
     price_band: int | None = None,
     max_budget: float | None = None,
+    max_spice: int | None = None,
+    min_rating: float | None = None,
     offset: int = 0,
     limit: int = 20,
 ) -> list[dict[str, Any]]:
@@ -75,19 +84,33 @@ def search_restaurants(
     city_cf = city.casefold() if city else None
     cuisine_cf = cuisine.casefold() if cuisine else None
 
-    if not needle and not city_cf and not cuisine_cf and price_band is None and max_budget is None:
+    if (
+        not needle
+        and not city_cf
+        and not cuisine_cf
+        and price_band is None
+        and max_budget is None
+        and max_spice is None
+        and min_rating is None
+    ):
         return RESTAURANTS[offset:offset + limit]
 
     results: list[dict[str, Any]] = []
     end = offset + limit
     matched = 0
-    for row, text_cf, row_city_cf, row_cuisine_cf, row_band, min_dish_price in _RESTAURANT_SEARCH_INDEX:
+    for row, text_cf, row_city_cf, row_cuisine_cf, row_band, min_dish_price, min_spice, row_rating in _RESTAURANT_SEARCH_INDEX:
         if city_cf and row_city_cf != city_cf:
             continue
         if price_band is not None and row_band != price_band:
             continue
         if max_budget is not None:
             if min_dish_price is None or min_dish_price > max_budget:
+                continue
+        if max_spice is not None:
+            if min_spice is None or min_spice > max_spice:
+                continue
+        if min_rating is not None:
+            if row_rating is None or row_rating < min_rating:
                 continue
         if cuisine_cf and cuisine_cf not in row_cuisine_cf:
             continue

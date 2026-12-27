@@ -11,6 +11,7 @@ from mcp.server.mcpserver import MCPServer
 from app.agent.client import GeminiClient, GeminiUnavailableError
 from app.agent.intent import build_context_prompt, extract_context_updates
 from app.agent.memory import ConversationState, ConversationStore
+from app.core.preferences import load_authenticated_profile, resolve_preferences
 from app.agent.safety import (
     SYSTEM_INSTRUCTION,
     collect_safety_warnings,
@@ -138,7 +139,12 @@ class TwiggyAgent:
             )
 
         gemini_tools = await self.tools.build_gemini_tools()
-        context_block = build_context_prompt(state, hints)
+        profile = await load_authenticated_profile(user_id)
+        resolved = resolve_preferences(profile=profile, message=message)
+        context_block = (
+            f"Authoritative resolved preferences:\n{resolved.to_prompt_block()}\n\n"
+            f"{build_context_prompt(state, hints)}"
+        )
         history_lines = [
             f"{m.role.upper()}: {m.content}" for m in state.messages[-10:]
         ]
