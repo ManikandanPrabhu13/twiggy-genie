@@ -1050,6 +1050,46 @@ def create_mcp_server(
             return _handle_exception(exc)
 
     @server.tool(
+        name="compare_best_value",
+        description=(
+            "Compare available catalogue dishes using transparent criteria: dish price, "
+            "restaurant rating, prep time, and Haversine ETA (when delivery coordinates exist). "
+            "Enforces authenticated user diet and allergen restrictions. Never invents missing data."
+        ),
+    )
+    async def compare_best_value(
+        query: str,
+        city: str | None = None,
+        max_budget: float | None = None,
+        limit: int = 10,
+    ) -> dict[str, Any]:
+        try:
+            uid, profile = await resolve_authenticated_user_async()
+            effective_city = city or profile.city or None
+            effective_budget = max_budget if max_budget is not None else (profile.budget or None)
+            from app.services.value_comparison import compare_best_value_dishes
+
+            result = compare_best_value_dishes(
+                query=query,
+                city=effective_city,
+                max_budget=effective_budget,
+                user_diet=profile.diet,
+                user_allergens=profile.allergens,
+                delivery_lat=profile.lat,
+                delivery_lng=profile.lng,
+                limit=limit,
+            )
+            return _ok({
+                **result,
+                "user_id": uid,
+                "diet_applied": profile.diet,
+                "allergens_excluded": list(profile.allergens),
+                "source": "synthetic_dataset",
+            })
+        except Exception as exc:
+            return _handle_exception(exc)
+
+    @server.tool(
         name="track_order",
         description="Retrieve order status and persisted status history for the authenticated user.",
     )
