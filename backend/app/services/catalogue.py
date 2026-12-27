@@ -39,6 +39,12 @@ def rebuild_indexes() -> None:
     DISHES_BY_RESTAURANT = by_restaurant
     _DISH_SEARCH_INDEX = dish_search
 
+    _RESTAURANT_MIN_DISH_PRICE: dict[str, float] = {
+        rid: min(float(d["price"]) for d in items)
+        for rid, items in by_restaurant.items()
+        if items
+    }
+
     _RESTAURANT_SEARCH_INDEX = [
         (
             r,
@@ -46,6 +52,7 @@ def rebuild_indexes() -> None:
             r["city"].casefold(),
             r["cuisine"].casefold(),
             r["price_band"],
+            _RESTAURANT_MIN_DISH_PRICE.get(r["id"]),
         )
         for r in RESTAURANTS
     ]
@@ -60,6 +67,7 @@ def search_restaurants(
     city: str | None = None,
     cuisine: str | None = None,
     price_band: int | None = None,
+    max_budget: float | None = None,
     offset: int = 0,
     limit: int = 20,
 ) -> list[dict[str, Any]]:
@@ -67,17 +75,20 @@ def search_restaurants(
     city_cf = city.casefold() if city else None
     cuisine_cf = cuisine.casefold() if cuisine else None
 
-    if not needle and not city_cf and not cuisine_cf and price_band is None:
+    if not needle and not city_cf and not cuisine_cf and price_band is None and max_budget is None:
         return RESTAURANTS[offset:offset + limit]
 
     results: list[dict[str, Any]] = []
     end = offset + limit
     matched = 0
-    for row, text_cf, row_city_cf, row_cuisine_cf, row_band in _RESTAURANT_SEARCH_INDEX:
+    for row, text_cf, row_city_cf, row_cuisine_cf, row_band, min_dish_price in _RESTAURANT_SEARCH_INDEX:
         if city_cf and row_city_cf != city_cf:
             continue
         if price_band is not None and row_band != price_band:
             continue
+        if max_budget is not None:
+            if min_dish_price is None or min_dish_price > max_budget:
+                continue
         if cuisine_cf and cuisine_cf not in row_cuisine_cf:
             continue
         if needle and needle not in text_cf:
