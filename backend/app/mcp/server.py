@@ -1012,6 +1012,44 @@ def create_mcp_server(
         return await _run_commerce(_op)
 
     @server.tool(
+        name="build_meal_combo",
+        description=(
+            "Build safe, budget-respecting single-restaurant meal combinations from "
+            "actual available menu dishes using the authenticated user's dietary and "
+            "allergen restrictions. Never invents nutrition, ingredients, or portions."
+        ),
+    )
+    async def build_meal_combo(
+        max_budget: float,
+        city: str | None = None,
+        num_people: int = 2,
+        max_combos: int = 3,
+    ) -> dict[str, Any]:
+        try:
+            uid, profile = await resolve_authenticated_user_async()
+            effective_city = city or profile.city or None
+            from app.services.meal_builder import build_meal_combinations
+
+            combos = build_meal_combinations(
+                city=effective_city,
+                max_budget=max_budget,
+                num_people=num_people,
+                user_diet=profile.diet,
+                user_allergens=profile.allergens,
+                max_combos=max_combos,
+            )
+            return _ok({
+                "combos": combos,
+                "count": len(combos),
+                "user_id": uid,
+                "diet_applied": profile.diet,
+                "allergens_excluded": list(profile.allergens),
+                "source": "synthetic_dataset",
+            })
+        except Exception as exc:
+            return _handle_exception(exc)
+
+    @server.tool(
         name="track_order",
         description="Retrieve order status and persisted status history for the authenticated user.",
     )
