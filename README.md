@@ -36,7 +36,7 @@ cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env  # Fill in SECRET_KEY, DATABASE_URL, GEMINI_API_KEY
+cp backend/.env.example backend/.env  # Fill in SECRET_KEY, DATABASE_URL, GEMINI_API_KEY
 alembic -c alembic.ini upgrade head
 uvicorn app.main:app --reload
 ```
@@ -45,7 +45,7 @@ uvicorn app.main:app --reload
 ```bash
 cd frontend
 npm install
-cp .env.example .env.local  # Set NEXT_PUBLIC_API_BASE_URL
+cp backend/.env.example backend/.env.local  # Set NEXT_PUBLIC_API_BASE_URL
 npm run dev
 ```
 
@@ -74,7 +74,7 @@ See [docs/deployment.md](docs/deployment.md) for required production environment
 
 ## Known Limitations
 
-- In this sandbox environment, `npm` is not installed (so `npm run typecheck` and `npm run build` must be run locally or in CI).
+- Frontend build and type checks should be run with the project dependencies installed.
 - Live Gemini API tests (`GEMINI_API_KEY`) and live PostgreSQL integration tests (`POSTGRES_TEST_URL`) are skipped when those variables are absent.
 - `scripts/eval_intents.py` evaluates deterministic intent extraction, recommendations, and diet/allergen guardrails only — it does **not** measure live Gemini tool-calling success.
 
