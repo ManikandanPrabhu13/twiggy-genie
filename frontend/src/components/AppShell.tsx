@@ -35,19 +35,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
 
   return (
-    <div className="flex min-h-screen bg-[#faf8f5] text-[#1a1614]">
+    <div className="flex min-h-screen bg-[#F4F1E8] text-[#303B36]">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#e7dfd4] bg-white lg:flex">
-        <div className="border-b border-[#e7dfd4] px-5 py-5">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-[#D6D2C6] bg-white lg:flex">
+        <div className="border-b border-[#D6D2C6] px-5 py-5">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#d94f2a] text-white shadow-sm">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#24584B] text-white shadow-sm">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
               <span className="font-serif-editorial text-lg font-semibold tracking-tight">
                 Twiggy Genie
               </span>
-              <p className="text-[11px] text-[#6b6159]">Food Intelligence &amp; AI</p>
+              <p className="text-[11px] text-[#5A6660]">Food Intelligence &amp; AI</p>
             </div>
           </Link>
         </div>
@@ -62,8 +62,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={href}
                 className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-[#fdf0eb] text-[#d94f2a]"
-                    : "text-[#544a42] hover:bg-[#f4efe8] hover:text-[#1a1614]"
+                    ? "bg-[#DCE6D9] text-[#24584B]"
+                    : "text-[#43504A] hover:bg-[#DCE6D9] hover:text-[#303B36]"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -73,26 +73,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="space-y-2 border-t border-[#e7dfd4] p-4">
+        <div className="space-y-2 border-t border-[#D6D2C6] p-4">
           <button
             onClick={() => setCartDrawerOpen(true)}
             className="btn-secondary flex w-full items-center justify-between px-3.5 py-2.5 text-sm"
           >
             <span className="inline-flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4 text-[#d94f2a]" />
+              <ShoppingBag className="h-4 w-4 text-[#24584B]" />
               Cart
             </span>
-            <span className="rounded-full bg-[#fdf0eb] px-2 py-0.5 text-xs font-semibold text-[#d94f2a]">
+            <span className="rounded-full bg-[#DCE6D9] px-2 py-0.5 text-xs font-semibold text-[#24584B]">
               {itemCount}
             </span>
           </button>
 
-          <div className="rounded-xl bg-[#f4efe8] px-3 py-2.5 text-xs">
-            <div className="flex items-center gap-2 font-medium text-[#1a1614]">
-              <User className="h-3.5 w-3.5 text-[#6b6159]" />
+          <div className="rounded-xl bg-[#DCE6D9] px-3 py-2.5 text-xs">
+            <div className="flex items-center gap-2 font-medium text-[#303B36]">
+              <User className="h-3.5 w-3.5 text-[#5A6660]" />
               {DEMO_USER_LABEL}
             </div>
-            <p className="mt-1 text-[11px] text-[#6b6159]">
+            <p className="mt-1 text-[11px] text-[#5A6660]">
               DB:{" "}
               <span className="font-medium">
                 {readiness?.database === "available"
@@ -107,9 +107,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main content area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile Header */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#e7dfd4] bg-white px-4 py-3 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#D6D2C6] bg-white px-4 py-3 lg:hidden">
           <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#d94f2a] text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#24584B] text-white">
               <Sparkles className="h-4 w-4" />
             </div>
             <span className="font-serif-editorial text-base font-semibold">
@@ -122,12 +122,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setCartDrawerOpen(true)}
               className="btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
             >
-              <ShoppingBag className="h-4 w-4 text-[#d94f2a]" />
+              <ShoppingBag className="h-4 w-4 text-[#24584B]" />
               {itemCount}
             </button>
             <button
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="rounded-lg p-1.5 text-[#544a42] hover:bg-[#f4efe8]"
+              className="rounded-lg p-1.5 text-[#43504A] hover:bg-[#DCE6D9]"
               aria-label="Toggle navigation"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -136,7 +136,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {mobileMenuOpen && (
-          <nav className="border-b border-[#e7dfd4] bg-white p-3 lg:hidden">
+          <nav className="border-b border-[#D6D2C6] bg-white p-3 lg:hidden">
             <div className="grid gap-1">
               {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
                 const active =
@@ -148,8 +148,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     onClick={() => setMobileMenuOpen(false)}
                     className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium ${
                       active
-                        ? "bg-[#fdf0eb] text-[#d94f2a]"
-                        : "text-[#544a42] hover:bg-[#f4efe8]"
+                        ? "bg-[#DCE6D9] text-[#24584B]"
+                        : "text-[#43504A] hover:bg-[#DCE6D9]"
                     }`}
                   >
                     <Icon className="h-4 w-4" />

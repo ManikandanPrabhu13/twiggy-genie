@@ -62,7 +62,7 @@ export default function OrdersPage() {
           <h1 className="font-serif-editorial text-2xl font-semibold lg:text-3xl">
             My Orders
           </h1>
-          <p className="mt-1 text-sm text-[#6b6159]">
+          <p className="mt-1 text-sm text-[#5A6660]">
             Order history, persisted status timeline, and explicit cancellation
           </p>
         </div>
@@ -91,8 +91,8 @@ export default function OrdersPage() {
       )}
 
       {loading ? (
-        <div className="flex items-center gap-2 py-12 text-sm text-[#6b6159]">
-          <Loader2 className="h-4 w-4 animate-spin text-[#d94f2a]" />
+        <div className="flex items-center gap-2 py-12 text-sm text-[#5A6660]">
+          <Loader2 className="h-4 w-4 animate-spin text-[#24584B]" />
           Loading orders…
         </div>
       ) : unavailable ? null : orders.length === 0 ? (
@@ -118,19 +118,19 @@ export default function OrdersPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="text-base font-semibold">Order #{order.id}</h2>
-                    <p className="text-xs text-[#6b6159]">
+                    <p className="text-xs text-[#5A6660]">
                       Cart #{order.cart_id} · Simulated order
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-[#fdf0eb] px-3 py-1 text-xs font-semibold capitalize text-[#d94f2a]">
+                    <span className="rounded-full bg-[#DCE6D9] px-3 py-1 text-xs font-semibold capitalize text-[#24584B]">
                       {order.status.replace(/_/g, " ")}
                     </span>
                     <span className="text-base font-bold">{formatRupees(order.total)}</span>
                   </div>
                 </div>
 
-                <div className="mt-4 divide-y divide-[#efe9e0] border-t border-[#efe9e0] text-sm">
+                <div className="mt-4 divide-y divide-[#DCE6D9] border-t border-[#DCE6D9] text-sm">
                   {order.items.map((item) => (
                     <div
                       key={`${order.id}-${item.dish_id}`}
@@ -144,11 +144,11 @@ export default function OrdersPage() {
                   ))}
                 </div>
 
-                <div className="mt-4 rounded-xl bg-[#faf8f5] p-3 text-xs">
-                  <p className="mb-1.5 font-semibold text-[#544a42]">Status History</p>
+                <div className="mt-4 rounded-xl bg-[#F4F1E8] p-3 text-xs">
+                  <p className="mb-1.5 font-semibold text-[#43504A]">Status History</p>
                   <div className="space-y-1">
                     {order.status_history.map((ev, idx) => (
-                      <div key={idx} className="flex items-center justify-between text-[#6b6159]">
+                      <div key={idx} className="flex items-center justify-between text-[#5A6660]">
                         <span className="capitalize">{ev.status.replace(/_/g, " ")}</span>
                         <span>{new Date(ev.at).toLocaleString()}</span>
                       </div>
@@ -177,7 +177,7 @@ export default function OrdersPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
           <div className="card w-full max-w-md p-6 shadow-xl">
             <h3 className="text-lg font-semibold">Cancel Order #{cancelTarget.id}?</h3>
-            <p className="mt-2 text-sm text-[#6b6159]">
+            <p className="mt-2 text-sm text-[#5A6660]">
               This action explicitly cancels your order and records a terminal status
               transition in order history.
             </p>

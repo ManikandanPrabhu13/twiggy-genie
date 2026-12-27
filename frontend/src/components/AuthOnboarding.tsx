@@ -97,8 +97,8 @@ export function AuthOnboarding({
 
   if (checking) {
     return (
-      <div className="card flex items-center gap-2 p-5 text-sm text-[#6b6159]">
-        <Loader2 className="h-4 w-4 animate-spin text-[#d94f2a]" />
+      <div className="card flex items-center gap-2 p-5 text-sm text-[#5A6660]">
+        <Loader2 className="h-4 w-4 animate-spin text-[#24584B]" />
         Validating session…
       </div>
     );
@@ -110,10 +110,10 @@ export function AuthOnboarding({
         <div className="flex items-center gap-2.5">
           <ShieldCheck className="h-5 w-5 text-[#2e6f40]" />
           <div>
-            <p className="font-semibold text-[#1a1614]">
+            <p className="font-semibold text-[#303B36]">
               Evaluation Session Active (User #{profile.user_id})
             </p>
-            <p className="text-xs text-[#6b6159]">
+            <p className="text-xs text-[#5A6660]">
               {profile.diet} · {profile.city} · Budget ₹{profile.budget}
               {profile.allergens.length > 0
                 ? ` · Excluding: ${profile.allergens.join(", ")}`
@@ -134,12 +134,12 @@ export function AuthOnboarding({
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="card space-y-4 p-6">
       <div className="flex items-center gap-2">
-        <Sparkles className="h-5 w-5 text-[#d94f2a]" />
+        <Sparkles className="h-5 w-5 text-[#24584B]" />
         <div>
           <h2 className="font-serif-editorial text-lg font-semibold">
             Evaluation / Demo Onboarding
           </h2>
-          <p className="text-xs text-[#6b6159]">
+          <p className="text-xs text-[#5A6660]">
             Creates a fresh Bearer-authenticated session via <code>POST /api/eval/token</code>.
             Not a production signup/login system.
           </p>
@@ -154,7 +154,7 @@ export function AuthOnboarding({
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
-          <label className="mb-1 block text-xs font-medium text-[#544a42]">Diet</label>
+          <label className="mb-1 block text-xs font-medium text-[#43504A]">Diet</label>
           <select
             value={diet}
             onChange={(e) =>
@@ -170,7 +170,7 @@ export function AuthOnboarding({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[#544a42]">City</label>
+          <label className="mb-1 block text-xs font-medium text-[#43504A]">City</label>
           <select
             value={city}
             onChange={(e) => setCity(e.target.value)}
@@ -185,7 +185,7 @@ export function AuthOnboarding({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[#544a42]">
+          <label className="mb-1 block text-xs font-medium text-[#43504A]">
             Default Budget (₹)
           </label>
           <input
@@ -199,7 +199,7 @@ export function AuthOnboarding({
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-[#544a42]">
+        <label className="mb-1 block text-xs font-medium text-[#43504A]">
           Delivery Address (optional)
         </label>
         <input
@@ -211,7 +211,7 @@ export function AuthOnboarding({
       </div>
 
       <div>
-        <p className="mb-1.5 text-xs font-medium text-[#544a42]">Allergens to exclude</p>
+        <p className="mb-1.5 text-xs font-medium text-[#43504A]">Allergens to exclude</p>
         <div className="flex flex-wrap gap-1.5">
           {KNOWN_ALLERGENS.map((a) => {
             const active = allergens.includes(a);
@@ -222,8 +222,8 @@ export function AuthOnboarding({
                 onClick={() => toggleAllergen(a)}
                 className={`rounded-full border px-2.5 py-0.5 text-xs capitalize transition-colors ${
                   active
-                    ? "border-[#d94f2a] bg-[#fdf0eb] text-[#d94f2a]"
-                    : "border-[#e7dfd4] bg-white text-[#544a42]"
+                    ? "border-[#24584B] bg-[#DCE6D9] text-[#24584B]"
+                    : "border-[#D6D2C6] bg-white text-[#43504A]"
                 }`}
               >
                 {a.replace("_", " ")}

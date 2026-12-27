@@ -115,7 +115,7 @@ function IntelligenceContent() {
         <h1 className="font-serif-editorial text-2xl font-semibold lg:text-3xl">
           Food Intelligence
         </h1>
-        <p className="mt-1 text-sm text-[#6b6159]">
+        <p className="mt-1 text-sm text-[#5A6660]">
           Deterministic catalogue rankings, confidence-scored comparisons, and dietary-aware recommendations
         </p>
       </div>
@@ -132,7 +132,7 @@ function IntelligenceContent() {
         />
       </div>
 
-      <div className="mt-5 inline-flex flex-wrap gap-1 rounded-xl border border-[#e7dfd4] bg-white p-1">
+      <div className="mt-5 inline-flex flex-wrap gap-1 rounded-xl border border-[#D6D2C6] bg-white p-1">
         {(
           [
             ["rankings", "Restaurant Rankings"],
@@ -145,8 +145,8 @@ function IntelligenceContent() {
             onClick={() => setTab(key)}
             className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
               tab === key
-                ? "bg-[#1a1614] text-white"
-                : "text-[#544a42] hover:bg-[#f4efe8]"
+                ? "bg-[#303B36] text-white"
+                : "text-[#43504A] hover:bg-[#DCE6D9]"
             }`}
           >
             {label}
@@ -164,7 +164,7 @@ function IntelligenceContent() {
       {tab === "rankings" && (
         <div className="mt-6">
           <div className="mb-4 flex items-center gap-3">
-            <label className="text-sm font-medium text-[#544a42]">City:</label>
+            <label className="text-sm font-medium text-[#43504A]">City:</label>
             <select
               value={rankCity}
               onChange={(e) => setRankCity(e.target.value)}
@@ -177,14 +177,14 @@ function IntelligenceContent() {
                 </option>
               ))}
             </select>
-            <span className="text-xs text-[#6b6159]">
+            <span className="text-xs text-[#5A6660]">
               Sorted strictly by catalogue satisfaction rating
             </span>
           </div>
 
           {rankLoading ? (
-            <div className="flex items-center gap-2 py-12 text-sm text-[#6b6159]">
-              <Loader2 className="h-4 w-4 animate-spin text-[#d94f2a]" />
+            <div className="flex items-center gap-2 py-12 text-sm text-[#5A6660]">
+              <Loader2 className="h-4 w-4 animate-spin text-[#24584B]" />
               Loading rankings…
             </div>
           ) : (
@@ -193,10 +193,10 @@ function IntelligenceContent() {
                 <Link
                   key={entry.item.id}
                   href={`/restaurants/${entry.item.id}`}
-                  className="card p-5 transition-colors hover:border-[#d94f2a]"
+                  className="card p-5 transition-colors hover:border-[#24584B]"
                 >
                   <div className="flex items-start justify-between">
-                    <span className="rounded-full bg-[#fdf0eb] px-2.5 py-0.5 text-xs font-semibold text-[#d94f2a]">
+                    <span className="rounded-full bg-[#DCE6D9] px-2.5 py-0.5 text-xs font-semibold text-[#24584B]">
                       #{idx + 1}
                     </span>
                     <span className="inline-flex items-center gap-1 text-sm font-semibold">
@@ -205,10 +205,10 @@ function IntelligenceContent() {
                     </span>
                   </div>
                   <h3 className="mt-3 text-base font-semibold">{entry.item.name}</h3>
-                  <p className="mt-0.5 text-xs text-[#6b6159]">
+                  <p className="mt-0.5 text-xs text-[#5A6660]">
                     {entry.item.cuisine} · {entry.item.city}
                   </p>
-                  <div className="mt-3 flex items-center justify-between border-t border-[#efe9e0] pt-3 text-xs text-[#6b6159]">
+                  <div className="mt-3 flex items-center justify-between border-t border-[#DCE6D9] pt-3 text-xs text-[#5A6660]">
                     <span>{entry.explanation[0]}</span>
                     <PriceBand band={entry.item.price_band} />
                   </div>
@@ -241,8 +241,8 @@ function IntelligenceContent() {
           </form>
 
           {compareLoading ? (
-            <div className="flex items-center gap-2 py-12 text-sm text-[#6b6159]">
-              <Loader2 className="h-4 w-4 animate-spin text-[#d94f2a]" />
+            <div className="flex items-center gap-2 py-12 text-sm text-[#5A6660]">
+              <Loader2 className="h-4 w-4 animate-spin text-[#24584B]" />
               Comparing dishes…
             </div>
           ) : !comparison ? (
@@ -253,7 +253,7 @@ function IntelligenceContent() {
           ) : (
             <div>
               <div className="card mb-5 p-5">
-                <span className="text-xs font-semibold uppercase tracking-wide text-[#d94f2a]">
+                <span className="text-xs font-semibold uppercase tracking-wide text-[#24584B]">
                   Query dish
                 </span>
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
@@ -261,7 +261,7 @@ function IntelligenceContent() {
                     <h2 className="text-lg font-semibold">
                       {comparison.query_dish.name} ({comparison.query_dish.id})
                     </h2>
-                    <p className="text-xs text-[#6b6159]">
+                    <p className="text-xs text-[#5A6660]">
                       Restaurant {comparison.query_dish.restaurant_id} ·{" "}
                       {formatRupees(comparison.query_dish.price)} · Rating{" "}
                       {comparison.query_dish.rating.toFixed(1)}/5 · Spice{" "}
@@ -278,7 +278,7 @@ function IntelligenceContent() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <h3 className="text-base font-semibold">{cand.dish.name}</h3>
-                        <p className="text-xs text-[#6b6159]">
+                        <p className="text-xs text-[#5A6660]">
                           {cand.restaurant.name} · {cand.restaurant.city}
                         </p>
                       </div>
@@ -286,29 +286,29 @@ function IntelligenceContent() {
                         className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                           cand.equivalence === "probable"
                             ? "bg-[#ebf5ee] text-[#2e6f40]"
-                            : "bg-[#f4efe8] text-[#6b6159]"
+                            : "bg-[#DCE6D9] text-[#5A6660]"
                         }`}
                       >
                         {cand.equivalence} ({Math.round(cand.confidence * 100)}%)
                       </span>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-[#faf8f5] p-3 text-center text-xs">
+                    <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-[#F4F1E8] p-3 text-center text-xs">
                       <div>
-                        <p className="text-[#6b6159]">Price</p>
+                        <p className="text-[#5A6660]">Price</p>
                         <p className="font-semibold">{formatRupees(cand.dish.price)}</p>
                       </div>
                       <div>
-                        <p className="text-[#6b6159]">Rating</p>
+                        <p className="text-[#5A6660]">Rating</p>
                         <p className="font-semibold">{cand.dish.rating.toFixed(1)}/5</p>
                       </div>
                       <div>
-                        <p className="text-[#6b6159]">Value Score</p>
+                        <p className="text-[#5A6660]">Value Score</p>
                         <p className="font-semibold">{cand.value_score.toFixed(2)}</p>
                       </div>
                     </div>
 
-                    <p className="mt-2 text-[11px] text-[#6b6159]">{cand.value_formula}</p>
+                    <p className="mt-2 text-[11px] text-[#5A6660]">{cand.value_formula}</p>
 
                     <div className="mt-3">
                       <AllergenNotice allergens={cand.dish.allergens} />
@@ -325,9 +325,9 @@ function IntelligenceContent() {
       {tab === "recommendations" && (
         <div className="mt-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-[#6b6159]">
+            <p className="text-sm text-[#5A6660]">
               Using your saved preferences.{" "}
-              <Link href="/preferences" className="text-[#d94f2a] underline">
+              <Link href="/preferences" className="text-[#24584B] underline">
                 Edit dietary &amp; taste preferences
               </Link>
             </p>
@@ -340,7 +340,7 @@ function IntelligenceContent() {
           </div>
 
           {recs && recs.warnings.length > 0 && (
-            <div className="card-subtle mb-5 space-y-1 p-3.5 text-xs text-[#544a42]">
+            <div className="card-subtle mb-5 space-y-1 p-3.5 text-xs text-[#43504A]">
               {recs.warnings.map((w) => (
                 <p key={w}>• {w}</p>
               ))}
@@ -351,8 +351,8 @@ function IntelligenceContent() {
           )}
 
           {recsLoading ? (
-            <div className="flex items-center gap-2 py-12 text-sm text-[#6b6159]">
-              <Loader2 className="h-4 w-4 animate-spin text-[#d94f2a]" />
+            <div className="flex items-center gap-2 py-12 text-sm text-[#5A6660]">
+              <Loader2 className="h-4 w-4 animate-spin text-[#24584B]" />
               Computing recommendations…
             </div>
           ) : !recs || recs.recommendations.length === 0 ? (
@@ -369,16 +369,16 @@ function IntelligenceContent() {
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <DietBadge vegType={dish.veg_type} />
-                        <span className="text-xs font-semibold text-[#d94f2a]">
+                        <span className="text-xs font-semibold text-[#24584B]">
                           Score {rec.score.toFixed(2)}
                         </span>
                       </div>
                       <h3 className="mt-2.5 text-base font-semibold">{dish.name}</h3>
-                      <p className="text-xs text-[#6b6159]">
+                      <p className="text-xs text-[#5A6660]">
                         {restaurant.name} · {restaurant.city}
                       </p>
-                      <div className="mt-2.5 flex items-center gap-3 text-xs text-[#6b6159]">
-                        <span className="inline-flex items-center gap-1 font-medium text-[#1a1614]">
+                      <div className="mt-2.5 flex items-center gap-3 text-xs text-[#5A6660]">
+                        <span className="inline-flex items-center gap-1 font-medium text-[#303B36]">
                           <Star className="h-3.5 w-3.5 fill-[#e59a28] text-[#e59a28]" />
                           {dish.rating.toFixed(1)}
                         </span>
@@ -389,7 +389,7 @@ function IntelligenceContent() {
                       </div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between border-t border-[#efe9e0] pt-3">
+                    <div className="mt-4 flex items-center justify-between border-t border-[#DCE6D9] pt-3">
                       <span className="text-base font-bold">{formatRupees(dish.price)}</span>
                       <button
                         disabled={cartLoading}
@@ -414,8 +414,8 @@ export default function IntelligencePage() {
   return (
     <Suspense
       fallback={
-        <div className="flex items-center justify-center gap-2 py-20 text-sm text-[#6b6159]">
-          <Loader2 className="h-4 w-4 animate-spin text-[#d94f2a]" />
+        <div className="flex items-center justify-center gap-2 py-20 text-sm text-[#5A6660]">
+          <Loader2 className="h-4 w-4 animate-spin text-[#24584B]" />
           Loading intelligence…
         </div>
       }

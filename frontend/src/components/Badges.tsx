@@ -23,7 +23,7 @@ export function DietBadge({ vegType }: { vegType: VegType }) {
 
 export function PriceBand({ band }: { band: number }) {
   return (
-    <span className="text-xs font-medium text-[#6b6159]" title={`Price band ${band} of 3`}>
+    <span className="text-xs font-medium text-[#5A6660]" title={`Price band ${band} of 3`}>
       {"₹".repeat(Math.max(1, Math.min(3, band)))}
       <span className="opacity-30">{"₹".repeat(Math.max(0, 3 - band))}</span>
     </span>
@@ -33,7 +33,7 @@ export function PriceBand({ band }: { band: number }) {
 export function SpiceIndicator({ level }: { level: number }) {
   const clamped = Math.max(0, Math.min(5, level));
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-[#6b6159]" title={`Spice level ${clamped} of 5`}>
+    <span className="inline-flex items-center gap-1 text-xs text-[#5A6660]" title={`Spice level ${clamped} of 5`}>
       <span className="flex gap-0.5">
         {[1, 2, 3, 4, 5].map((i) => (
           <span
@@ -54,21 +54,21 @@ export function AllergenNotice({ allergens }: { allergens: string[] }) {
     <div className="flex flex-wrap items-center gap-1.5 text-xs">
       {hasKnown ? (
         <>
-          <span className="font-medium text-[#8a4b1f]">Listed allergens:</span>
+          <span className="font-medium text-[#24584B]">Listed allergens:</span>
           {allergens.map((a) => (
             <span
               key={a}
-              className="rounded-full border border-[#f2d3be] bg-[#fff5ed] px-2 py-0.5 capitalize text-[#8a4b1f]"
+              className="rounded-full border border-[#C6A66B] bg-[#fff5ed] px-2 py-0.5 capitalize text-[#24584B]"
             >
               {a.replace("_", " ")}
             </span>
           ))}
-          <span className="text-[#6b6159]">(incomplete — not certified safe)</span>
+          <span className="text-[#5A6660]">(incomplete — not certified safe)</span>
         </>
       ) : (
-        <span className="inline-flex items-center gap-1 text-[#6b6159]">
+        <span className="inline-flex items-center gap-1 text-[#5A6660]">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#b7791f]" />
-          Allergens: <strong className="font-medium text-[#544a42]">Unknown / incomplete</strong> (not certified safe)
+          Allergens: <strong className="font-medium text-[#43504A]">Unknown / incomplete</strong> (not certified safe)
         </span>
       )}
     </div>
@@ -78,8 +78,8 @@ export function AllergenNotice({ allergens }: { allergens: string[] }) {
 export function MetricHonestyBanner({ unavailable }: { unavailable?: string[] }) {
   const list = unavailable?.length ? unavailable.join(", ") : "popularity, revenue, trending";
   return (
-    <div className="card-subtle flex items-start gap-2.5 p-3.5 text-xs text-[#544a42]">
-      <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#d94f2a]" />
+    <div className="card-subtle flex items-start gap-2.5 p-3.5 text-xs text-[#43504A]">
+      <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#24584B]" />
       <p className="leading-relaxed">
         <strong>Metric transparency:</strong> Satisfaction (rating), Value (rating / price),
         Popularity (order volume), Revenue, and Trending (recent growth) are distinct concepts.
@@ -104,11 +104,11 @@ export function ErrorBanner({
     <div className="rounded-2xl border border-[#f0c7be] bg-[#fff5f2] p-4 text-sm text-[#8a2d19]">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#d94f2a]" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#24584B]" />
           <div>
             <p className="font-semibold">{title}</p>
             <p className="mt-0.5 text-xs leading-relaxed text-[#7c3526]">{message}</p>
-            {hint && <p className="mt-1.5 text-xs text-[#6b6159]">{hint}</p>}
+            {hint && <p className="mt-1.5 text-xs text-[#5A6660]">{hint}</p>}
           </div>
         </div>
         {onRetry && (
@@ -132,11 +132,11 @@ export function EmptyState({
 }) {
   return (
     <div className="card flex flex-col items-center justify-center px-6 py-12 text-center">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#fdf0eb] text-[#d94f2a]">
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#DCE6D9] text-[#24584B]">
         <Sparkles className="h-5 w-5" />
       </div>
-      <h3 className="text-base font-semibold text-[#1a1614]">{title}</h3>
-      <p className="mt-1 max-w-md text-sm text-[#6b6159]">{description}</p>
+      <h3 className="text-base font-semibold text-[#303B36]">{title}</h3>
+      <p className="mt-1 max-w-md text-sm text-[#5A6660]">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );

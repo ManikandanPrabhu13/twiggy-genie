@@ -27,14 +27,14 @@ export function CartDrawer() {
         className="absolute inset-0 bg-black/25 backdrop-blur-[1px]"
         onClick={() => setCartDrawerOpen(false)}
       />
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#e7dfd4] bg-[#faf8f5] shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#e7dfd4] bg-white px-5 py-4">
+      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#D6D2C6] bg-[#F4F1E8] shadow-xl">
+        <div className="flex items-center justify-between border-b border-[#D6D2C6] bg-white px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="h-5 w-5 text-[#d94f2a]" />
+            <ShoppingBag className="h-5 w-5 text-[#24584B]" />
             <div>
               <h2 className="text-base font-semibold">Your Cart</h2>
               {cart && (
-                <p className="text-xs text-[#6b6159]">
+                <p className="text-xs text-[#5A6660]">
                   Restaurant {cart.restaurant_id} · Cart #{cart.id}
                 </p>
               )}
@@ -42,7 +42,7 @@ export function CartDrawer() {
           </div>
           <button
             onClick={() => setCartDrawerOpen(false)}
-            className="rounded-lg p-1.5 text-[#6b6159] hover:bg-[#f4efe8]"
+            className="rounded-lg p-1.5 text-[#5A6660] hover:bg-[#DCE6D9]"
             aria-label="Close cart"
           >
             <X className="h-5 w-5" />
@@ -89,10 +89,10 @@ export function CartDrawer() {
                 <div key={item.id ?? item.dish_id} className="card p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-[#1a1614]">
+                      <p className="text-sm font-semibold text-[#303B36]">
                         {item.name || item.dish_id}
                       </p>
-                      <p className="text-xs text-[#6b6159]">
+                      <p className="text-xs text-[#5A6660]">
                         {item.dish_id} · {formatRupees(item.unit_price)} each
                       </p>
                     </div>
@@ -100,7 +100,7 @@ export function CartDrawer() {
                   </div>
 
                   <div className="mt-3 flex items-center justify-between">
-                    <div className="inline-flex items-center gap-1 rounded-lg border border-[#e7dfd4] bg-[#faf8f5] p-0.5">
+                    <div className="inline-flex items-center gap-1 rounded-lg border border-[#D6D2C6] bg-[#F4F1E8] p-0.5">
                       <button
                         disabled={cartLoading || item.id === null || item.quantity <= 1}
                         onClick={() =>
@@ -138,7 +138,7 @@ export function CartDrawer() {
               ))}
 
               {cart.warnings.length > 0 && (
-                <div className="card-subtle p-3 text-xs text-[#6b6159]">
+                <div className="card-subtle p-3 text-xs text-[#5A6660]">
                   {cart.warnings.map((w) => (
                     <p key={w}>{w}</p>
                   ))}
@@ -149,12 +149,12 @@ export function CartDrawer() {
         </div>
 
         {cart && cart.items.length > 0 && (
-          <div className="border-t border-[#e7dfd4] bg-white p-5">
+          <div className="border-t border-[#D6D2C6] bg-white p-5">
             <div className="mb-3 flex items-center justify-between text-sm">
-              <span className="text-[#6b6159]">Catalogue subtotal</span>
+              <span className="text-[#5A6660]">Catalogue subtotal</span>
               <span className="text-lg font-bold">{formatRupees(cart.subtotal)}</span>
             </div>
-            <p className="mb-4 text-[11px] text-[#6b6159]">
+            <p className="mb-4 text-[11px] text-[#5A6660]">
               Delivery fees, ETAs, and payments are not simulated or fabricated in this demo.
             </p>
             <div className="flex gap-2">

@@ -157,12 +157,12 @@ export default function AssistantPage() {
   return (
     <div className="mx-auto flex h-[calc(100vh-57px)] max-w-4xl flex-col lg:h-screen">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#e7dfd4] bg-white px-5 py-4 lg:px-8">
+      <div className="flex items-center justify-between border-b border-[#D6D2C6] bg-white px-5 py-4 lg:px-8">
         <div>
-          <h1 className="font-serif-editorial text-xl font-semibold text-[#1a1614]">
+          <h1 className="font-serif-editorial text-xl font-semibold text-[#303B36]">
             AI Food Assistant
           </h1>
-          <p className="text-xs text-[#6b6159]">
+          <p className="text-xs text-[#5A6660]">
             Powered by Gemini &amp; 8 policy-gated MCP tools · Explicit confirmation required for orders
           </p>
         </div>
@@ -189,27 +189,27 @@ export default function AssistantPage() {
         </div>
 
         {!authenticated && (
-          <p className="mb-4 text-center text-xs text-[#6b6159]">
+          <p className="mb-4 text-center text-xs text-[#5A6660]">
             Start an evaluation session above to chat with Twiggy Genie, manage your cart, and place orders.
           </p>
         )}
 
         {hydrating && (
-          <div className="flex items-center gap-2 text-sm text-[#6b6159]">
-            <Loader2 className="h-4 w-4 animate-spin text-[#d94f2a]" />
+          <div className="flex items-center gap-2 text-sm text-[#5A6660]">
+            <Loader2 className="h-4 w-4 animate-spin text-[#24584B]" />
             Restoring conversation…
           </div>
         )}
 
         {!hydrating && messages.length === 0 && (
           <div className="flex flex-col items-center py-8 text-center lg:py-14">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#fdf0eb] text-[#d94f2a]">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DCE6D9] text-[#24584B]">
               <Sparkles className="h-7 w-7" />
             </div>
-            <h2 className="font-serif-editorial text-2xl font-semibold tracking-tight text-[#1a1614] lg:text-3xl">
+            <h2 className="font-serif-editorial text-2xl font-semibold tracking-tight text-[#303B36] lg:text-3xl">
               What are you craving today?
             </h2>
-            <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#6b6159]">
+            <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#5A6660]">
               Ask in natural language to discover restaurants, compare dishes across menus,
               filter by dietary needs, or manage your cart with full price and safety transparency.
             </p>
@@ -219,20 +219,20 @@ export default function AssistantPage() {
                 <button
                   key={prompt}
                   onClick={() => void sendMessage(prompt)}
-                  className="card group flex items-center justify-between gap-2 px-4 py-3.5 text-left text-sm font-medium text-[#1a1614] transition-colors hover:border-[#d94f2a] hover:bg-[#fffaf8]"
+                  className="card group flex items-center justify-between gap-2 px-4 py-3.5 text-left text-sm font-medium text-[#303B36] transition-colors hover:border-[#24584B] hover:bg-[#F9F7F2]"
                 >
                   <span>{prompt}</span>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-[#c9bcae] transition-colors group-hover:text-[#d94f2a]" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#B5B0A1] transition-colors group-hover:text-[#24584B]" />
                 </button>
               ))}
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-xs text-[#6b6159]">
-              <Link href="/discover" className="underline underline-offset-4 hover:text-[#d94f2a]">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-xs text-[#5A6660]">
+              <Link href="/discover" className="underline underline-offset-4 hover:text-[#24584B]">
                 Browse 120 restaurants &amp; 3,000 dishes
               </Link>
               <span>·</span>
-              <Link href="/intelligence" className="underline underline-offset-4 hover:text-[#d94f2a]">
+              <Link href="/intelligence" className="underline underline-offset-4 hover:text-[#24584B]">
                 Explore Food Intelligence
               </Link>
             </div>
@@ -248,16 +248,16 @@ export default function AssistantPage() {
               <div
                 className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed lg:max-w-[78%] ${
                   msg.role === "user"
-                    ? "bg-[#1a1614] text-white"
-                    : "card text-[#1a1614]"
+                    ? "bg-[#303B36] text-white"
+                    : "card text-[#303B36]"
                 }`}
               >
                 <p className="whitespace-pre-wrap">{msg.content}</p>
 
                 {/* Structured tool executions */}
                 {msg.tool_calls && msg.tool_calls.length > 0 && (
-                  <div className="mt-3 space-y-1.5 border-t border-[#efe9e0] pt-2.5">
-                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#6b6159]">
+                  <div className="mt-3 space-y-1.5 border-t border-[#DCE6D9] pt-2.5">
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#5A6660]">
                       <Wrench className="h-3 w-3" />
                       Tools executed ({msg.tool_calls.length})
                     </p>
@@ -285,17 +285,17 @@ export default function AssistantPage() {
 
                 {/* Pending checkout preview card */}
                 {msg.pending_checkout && (
-                  <div className="mt-3 rounded-xl border border-[#f2d3be] bg-[#fffaf6] p-3.5 text-xs">
+                  <div className="mt-3 rounded-xl border border-[#C6A66B] bg-[#F5EFE2] p-3.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#8a4b1f]">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#24584B]">
                         <ShoppingBag className="h-3.5 w-3.5" />
                         Checkout Preview (Order NOT Placed)
                       </span>
-                      <span className="font-bold text-[#1a1614]">
+                      <span className="font-bold text-[#303B36]">
                         {formatRupees(msg.pending_checkout.subtotal)}
                       </span>
                     </div>
-                    <p className="mt-1 text-[#6b6159]">
+                    <p className="mt-1 text-[#5A6660]">
                       {msg.pending_checkout.items.length} item(s). Review and explicitly confirm
                       before any order is placed.
                     </p>
@@ -310,7 +310,7 @@ export default function AssistantPage() {
 
                 {/* Safety, allergen, and untrusted-data warnings */}
                 {msg.warnings && msg.warnings.length > 0 && (
-                  <div className="mt-3 space-y-1 rounded-xl bg-[#f4efe8] p-2.5 text-[11px] text-[#544a42]">
+                  <div className="mt-3 space-y-1 rounded-xl bg-[#DCE6D9] p-2.5 text-[11px] text-[#43504A]">
                     {msg.warnings.map((w) => (
                       <p key={w} className="flex items-start gap-1.5">
                         <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-[#b7791f]" />
@@ -325,8 +325,8 @@ export default function AssistantPage() {
 
           {loading && (
             <div className="flex justify-start">
-              <div className="card inline-flex items-center gap-2 px-4 py-3 text-sm text-[#6b6159]">
-                <Loader2 className="h-4 w-4 animate-spin text-[#d94f2a]" />
+              <div className="card inline-flex items-center gap-2 px-4 py-3 text-sm text-[#5A6660]">
+                <Loader2 className="h-4 w-4 animate-spin text-[#24584B]" />
                 Thinking &amp; running tools…
               </div>
             </div>
@@ -354,7 +354,7 @@ export default function AssistantPage() {
       </div>
 
       {/* Composer */}
-      <div className="border-t border-[#e7dfd4] bg-white px-5 py-4 lg:px-8">
+      <div className="border-t border-[#D6D2C6] bg-white px-5 py-4 lg:px-8">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -386,7 +386,7 @@ export default function AssistantPage() {
           </button>
         </form>
         {conversationId && (
-          <p className="mt-2 text-[11px] text-[#6b6159]">
+          <p className="mt-2 text-[11px] text-[#5A6660]">
             Conversation ID: <code className="font-mono">{conversationId}</code>
           </p>
         )}

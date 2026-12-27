@@ -33,23 +33,23 @@ export default function PreferencesPage() {
       <h1 className="font-serif-editorial text-2xl font-semibold lg:text-3xl">
         Personalization &amp; Dietary Profile
       </h1>
-      <p className="mt-1 text-sm text-[#6b6159]">
+      <p className="mt-1 text-sm text-[#5A6660]">
         Hard dietary restrictions are kept strictly separate from soft taste preferences.
       </p>
 
       {/* Hard Dietary Restrictions */}
       <section className="card mt-6 p-6">
-        <div className="flex items-center gap-2 text-sm font-semibold text-[#1a1614]">
-          <ShieldAlert className="h-4 w-4 text-[#d94f2a]" />
+        <div className="flex items-center gap-2 text-sm font-semibold text-[#303B36]">
+          <ShieldAlert className="h-4 w-4 text-[#24584B]" />
           Hard Dietary Restrictions
         </div>
-        <p className="mt-1 text-xs text-[#6b6159]">
+        <p className="mt-1 text-xs text-[#5A6660]">
           Applied as strict exclusion filters on recommendations. Never treated as optional hints.
         </p>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[#544a42]">
+            <label className="mb-1.5 block text-xs font-medium text-[#43504A]">
               Diet classification
             </label>
             <select
@@ -86,7 +86,7 @@ export default function PreferencesPage() {
         </div>
 
         <div className="mt-5">
-          <p className="mb-2 text-xs font-medium text-[#544a42]">
+          <p className="mb-2 text-xs font-medium text-[#43504A]">
             Allergies (dishes with listed matching allergens are excluded)
           </p>
           <div className="flex flex-wrap gap-2">
@@ -99,8 +99,8 @@ export default function PreferencesPage() {
                   onClick={() => toggleAllergen(allergen)}
                   className={`rounded-full border px-3 py-1 text-xs font-medium capitalize transition-colors ${
                     selected
-                      ? "border-[#d94f2a] bg-[#fdf0eb] text-[#d94f2a]"
-                      : "border-[#e7dfd4] bg-white text-[#544a42] hover:bg-[#f4efe8]"
+                      ? "border-[#24584B] bg-[#DCE6D9] text-[#24584B]"
+                      : "border-[#D6D2C6] bg-white text-[#43504A] hover:bg-[#DCE6D9]"
                   }`}
                 >
                   {allergen.replace("_", " ")}
@@ -108,7 +108,7 @@ export default function PreferencesPage() {
               );
             })}
           </div>
-          <p className="mt-3 flex items-start gap-1.5 text-xs text-[#6b6159]">
+          <p className="mt-3 flex items-start gap-1.5 text-xs text-[#5A6660]">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#b7791f]" />
             <span>
               Allergen records in the synthetic catalogue are incomplete. Missing allergen
@@ -120,14 +120,14 @@ export default function PreferencesPage() {
 
       {/* Soft Preferences */}
       <section className="card mt-5 p-6">
-        <h2 className="text-sm font-semibold text-[#1a1614]">Soft Preferences</h2>
-        <p className="mt-1 text-xs text-[#6b6159]">
+        <h2 className="text-sm font-semibold text-[#303B36]">Soft Preferences</h2>
+        <p className="mt-1 text-xs text-[#5A6660]">
           Used to personalize discovery defaults and ranking boosts.
         </p>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[#544a42]">
+            <label className="mb-1.5 block text-xs font-medium text-[#43504A]">
               Preferred City
             </label>
             <select
@@ -147,7 +147,7 @@ export default function PreferencesPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[#544a42]">
+            <label className="mb-1.5 block text-xs font-medium text-[#43504A]">
               Max Budget (₹)
             </label>
             <input
@@ -166,7 +166,7 @@ export default function PreferencesPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[#544a42]">
+            <label className="mb-1.5 block text-xs font-medium text-[#43504A]">
               Max Spice Level (0–5)
             </label>
             <select
@@ -189,7 +189,7 @@ export default function PreferencesPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[#544a42]">
+            <label className="mb-1.5 block text-xs font-medium text-[#43504A]">
               Cuisines (comma-separated)
             </label>
             <div className="flex gap-2">
@@ -211,8 +211,8 @@ export default function PreferencesPage() {
       </section>
 
       {/* Demo Auth Disclosure */}
-      <section className="card-subtle mt-5 p-4 text-xs text-[#544a42]">
-        <p className="font-semibold text-[#1a1614]">
+      <section className="card-subtle mt-5 p-4 text-xs text-[#43504A]">
+        <p className="font-semibold text-[#303B36]">
           Development Identity: {DEMO_USER_LABEL}
         </p>
         <p className="mt-1 leading-relaxed">

@@ -85,12 +85,12 @@ export default function CheckoutPage() {
           <h1 className="font-serif-editorial text-2xl font-semibold">
             Simulated Order Confirmed
           </h1>
-          <p className="mt-1 text-sm text-[#6b6159]">
+          <p className="mt-1 text-sm text-[#5A6660]">
             Order #{placedOrder.id} · Status:{" "}
-            <strong className="capitalize text-[#1a1614]">{placedOrder.status}</strong>
+            <strong className="capitalize text-[#303B36]">{placedOrder.status}</strong>
           </p>
           <p className="mt-3 text-lg font-bold">{formatRupees(placedOrder.total)}</p>
-          <p className="mt-1 text-xs text-[#6b6159]">
+          <p className="mt-1 text-xs text-[#5A6660]">
             No real payment was charged. This is a simulated commerce order.
           </p>
           <div className="mt-6 flex justify-center gap-3">
@@ -111,7 +111,7 @@ export default function CheckoutPage() {
       <h1 className="font-serif-editorial text-2xl font-semibold lg:text-3xl">
         Checkout Preview
       </h1>
-      <p className="mt-1 text-sm text-[#6b6159]">
+      <p className="mt-1 text-sm text-[#5A6660]">
         Review every item and total before explicitly confirming. No order is placed automatically.
       </p>
 
@@ -143,8 +143,8 @@ export default function CheckoutPage() {
           />
         </div>
       ) : loadingPreview ? (
-        <div className="flex items-center gap-2 py-12 text-sm text-[#6b6159]">
-          <Loader2 className="h-4 w-4 animate-spin text-[#d94f2a]" />
+        <div className="flex items-center gap-2 py-12 text-sm text-[#5A6660]">
+          <Loader2 className="h-4 w-4 animate-spin text-[#24584B]" />
           Generating checkout preview…
         </div>
       ) : (
@@ -153,12 +153,12 @@ export default function CheckoutPage() {
             <div className="card p-5">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-base font-semibold">Order Items</h2>
-                <span className="rounded-full bg-[#fff5ed] px-2.5 py-0.5 text-xs font-medium text-[#8a4b1f]">
+                <span className="rounded-full bg-[#fff5ed] px-2.5 py-0.5 text-xs font-medium text-[#24584B]">
                   order_created: false
                 </span>
               </div>
 
-              <div className="divide-y divide-[#efe9e0]">
+              <div className="divide-y divide-[#DCE6D9]">
                 {preview.items.map((item) => (
                   <div
                     key={item.id ?? item.dish_id}
@@ -166,7 +166,7 @@ export default function CheckoutPage() {
                   >
                     <div>
                       <p className="font-medium">{item.name || item.dish_id}</p>
-                      <p className="text-xs text-[#6b6159]">
+                      <p className="text-xs text-[#5A6660]">
                         {item.quantity} × {formatRupees(item.unit_price)}
                       </p>
                     </div>
@@ -175,17 +175,17 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-[#e7dfd4] pt-4">
-                <span className="text-sm text-[#6b6159]">Catalogue subtotal</span>
+              <div className="mt-4 flex items-center justify-between border-t border-[#D6D2C6] pt-4">
+                <span className="text-sm text-[#5A6660]">Catalogue subtotal</span>
                 <span className="text-xl font-bold">{formatRupees(preview.total)}</span>
               </div>
-              <p className="mt-1.5 text-xs text-[#6b6159]">
+              <p className="mt-1.5 text-xs text-[#5A6660]">
                 Delivery fees, ETAs, and payment gateways are not fabricated or included in this demo.
               </p>
             </div>
 
             {preview.warnings.length > 0 && (
-              <div className="card-subtle p-4 text-xs text-[#544a42]">
+              <div className="card-subtle p-4 text-xs text-[#43504A]">
                 {preview.warnings.map((w) => (
                   <p key={w}>• {w}</p>
                 ))}
@@ -194,13 +194,13 @@ export default function CheckoutPage() {
 
             <div className="card p-5">
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <ShieldCheck className="h-4 w-4 text-[#d94f2a]" />
+                <ShieldCheck className="h-4 w-4 text-[#24584B]" />
                 Explicit Order Confirmation
               </div>
 
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[#544a42]">
+                  <label className="mb-1 block text-xs font-medium text-[#43504A]">
                     Delivery Address ID (must belong to Demo User #1)
                   </label>
                   <input
@@ -212,23 +212,23 @@ export default function CheckoutPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[#544a42]">
+                  <label className="mb-1 block text-xs font-medium text-[#43504A]">
                     Idempotency Key
                   </label>
                   <input
                     readOnly
                     value={idempotencyKey}
-                    className="input-field w-full bg-[#faf8f5] px-3 py-2 font-mono text-xs text-[#6b6159]"
+                    className="input-field w-full bg-[#F4F1E8] px-3 py-2 font-mono text-xs text-[#5A6660]"
                   />
                 </div>
               </div>
 
-              <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-[#1a1614]">
+              <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-sm text-[#303B36]">
                 <input
                   type="checkbox"
                   checked={explicitApproval}
                   onChange={(e) => setExplicitApproval(e.target.checked)}
-                  className="mt-1 h-4 w-4 accent-[#d94f2a]"
+                  className="mt-1 h-4 w-4 accent-[#24584B]"
                 />
                 <span>
                   I have reviewed the items, total, and allergen warnings and explicitly

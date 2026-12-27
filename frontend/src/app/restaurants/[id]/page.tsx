@@ -46,8 +46,8 @@ export default function RestaurantDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2 py-20 text-sm text-[#6b6159]">
-        <Loader2 className="h-4 w-4 animate-spin text-[#d94f2a]" />
+      <div className="flex items-center justify-center gap-2 py-20 text-sm text-[#5A6660]">
+        <Loader2 className="h-4 w-4 animate-spin text-[#24584B]" />
         Loading restaurant…
       </div>
     );
@@ -58,7 +58,7 @@ export default function RestaurantDetailPage() {
       <div className="mx-auto max-w-4xl px-5 py-8">
         <Link
           href="/discover"
-          className="mb-4 inline-flex items-center gap-1.5 text-sm text-[#6b6159] hover:text-[#1a1614]"
+          className="mb-4 inline-flex items-center gap-1.5 text-sm text-[#5A6660] hover:text-[#303B36]"
         >
           <ArrowLeft className="h-4 w-4" /> Back to Discover
         </Link>
@@ -71,7 +71,7 @@ export default function RestaurantDetailPage() {
     <div className="mx-auto max-w-5xl px-5 py-6 lg:px-8 lg:py-8">
       <Link
         href="/discover"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm text-[#6b6159] hover:text-[#1a1614]"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm text-[#5A6660] hover:text-[#303B36]"
       >
         <ArrowLeft className="h-4 w-4" /> Back to Discover
       </Link>
@@ -85,7 +85,7 @@ export default function RestaurantDetailPage() {
             <h1 className="font-serif-editorial mt-1 text-2xl font-semibold lg:text-3xl">
               {restaurant.name}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#6b6159]">
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5A6660]">
               {restaurant.description}
             </p>
           </div>
@@ -93,15 +93,15 @@ export default function RestaurantDetailPage() {
             className={`rounded-full px-3 py-1 text-xs font-semibold ${
               restaurant.is_open
                 ? "bg-[#ebf5ee] text-[#2e6f40]"
-                : "bg-[#f4efe8] text-[#6b6159]"
+                : "bg-[#DCE6D9] text-[#5A6660]"
             }`}
           >
             {restaurant.is_open ? "Open now" : "Closed — ordering unavailable"}
           </span>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-5 border-t border-[#efe9e0] pt-4 text-sm text-[#544a42]">
-          <span className="inline-flex items-center gap-1 font-semibold text-[#1a1614]">
+        <div className="mt-5 flex flex-wrap items-center gap-5 border-t border-[#DCE6D9] pt-4 text-sm text-[#43504A]">
+          <span className="inline-flex items-center gap-1 font-semibold text-[#303B36]">
             <Star className="h-4 w-4 fill-[#e59a28] text-[#e59a28]" />
             {restaurant.rating.toFixed(1)} / 5
           </span>
@@ -137,8 +137,8 @@ export default function RestaurantDetailPage() {
                 <span className="text-xs text-[#9a8e84]">{dish.id}</span>
               </div>
               <h3 className="mt-2 text-base font-semibold">{dish.name}</h3>
-              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#6b6159]">
-                <span className="inline-flex items-center gap-1 font-medium text-[#1a1614]">
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#5A6660]">
+                <span className="inline-flex items-center gap-1 font-medium text-[#303B36]">
                   <Star className="h-3.5 w-3.5 fill-[#e59a28] text-[#e59a28]" />
                   {dish.rating.toFixed(1)}
                 </span>
@@ -150,7 +150,7 @@ export default function RestaurantDetailPage() {
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-[#efe9e0] pt-3">
+            <div className="mt-4 flex items-center justify-between border-t border-[#DCE6D9] pt-3">
               <span className="text-base font-bold">{formatRupees(dish.price)}</span>
               <div className="flex items-center gap-2">
                 <Link

@@ -91,18 +91,18 @@ export default function DiscoverPage() {
           <h1 className="font-serif-editorial text-2xl font-semibold lg:text-3xl">
             Discover
           </h1>
-          <p className="mt-1 text-sm text-[#6b6159]">
+          <p className="mt-1 text-sm text-[#5A6660]">
             Live synthetic catalogue · 120 restaurants &amp; 3,000 dishes across 6 Indian cities
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-[#e7dfd4] bg-white p-1">
+        <div className="inline-flex rounded-xl border border-[#D6D2C6] bg-white p-1">
           <button
             onClick={() => setTab("restaurants")}
             className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
               tab === "restaurants"
-                ? "bg-[#1a1614] text-white"
-                : "text-[#544a42] hover:bg-[#f4efe8]"
+                ? "bg-[#303B36] text-white"
+                : "text-[#43504A] hover:bg-[#DCE6D9]"
             }`}
           >
             Restaurants
@@ -111,8 +111,8 @@ export default function DiscoverPage() {
             onClick={() => setTab("dishes")}
             className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
               tab === "dishes"
-                ? "bg-[#1a1614] text-white"
-                : "text-[#544a42] hover:bg-[#f4efe8]"
+                ? "bg-[#303B36] text-white"
+                : "text-[#43504A] hover:bg-[#DCE6D9]"
             }`}
           >
             Dishes
@@ -216,8 +216,8 @@ export default function DiscoverPage() {
       )}
 
       {loading ? (
-        <div className="mt-10 flex items-center justify-center gap-2 text-sm text-[#6b6159]">
-          <Loader2 className="h-4 w-4 animate-spin text-[#d94f2a]" />
+        <div className="mt-10 flex items-center justify-center gap-2 text-sm text-[#5A6660]">
+          <Loader2 className="h-4 w-4 animate-spin text-[#24584B]" />
           Loading catalogue…
         </div>
       ) : tab === "restaurants" ? (
@@ -234,7 +234,7 @@ export default function DiscoverPage() {
               <Link
                 key={r.id}
                 href={`/restaurants/${r.id}`}
-                className="card group flex flex-col justify-between p-5 transition-colors hover:border-[#d94f2a]"
+                className="card group flex flex-col justify-between p-5 transition-colors hover:border-[#24584B]"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
@@ -245,26 +245,26 @@ export default function DiscoverPage() {
                       className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                         r.is_open
                           ? "bg-[#ebf5ee] text-[#2e6f40]"
-                          : "bg-[#f4efe8] text-[#6b6159]"
+                          : "bg-[#DCE6D9] text-[#5A6660]"
                       }`}
                     >
                       {r.is_open ? "Open" : "Closed"}
                     </span>
                   </div>
-                  <h2 className="mt-1.5 text-base font-semibold text-[#1a1614] group-hover:text-[#d94f2a]">
+                  <h2 className="mt-1.5 text-base font-semibold text-[#303B36] group-hover:text-[#24584B]">
                     {r.name}
                   </h2>
-                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#6b6159]">
+                  <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#5A6660]">
                     {r.description}
                   </p>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[#efe9e0] pt-3 text-xs">
-                  <span className="inline-flex items-center gap-1 font-medium text-[#1a1614]">
+                <div className="mt-4 flex items-center justify-between border-t border-[#DCE6D9] pt-3 text-xs">
+                  <span className="inline-flex items-center gap-1 font-medium text-[#303B36]">
                     <Star className="h-3.5 w-3.5 fill-[#e59a28] text-[#e59a28]" />
                     {r.rating.toFixed(1)}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[#6b6159]">
+                  <span className="inline-flex items-center gap-1 text-[#5A6660]">
                     <MapPin className="h-3.5 w-3.5" />
                     {r.city}
                   </span>
@@ -294,21 +294,21 @@ export default function DiscoverPage() {
                     </span>
                   )}
                 </div>
-                <h2 className="mt-2.5 text-base font-semibold text-[#1a1614]">
+                <h2 className="mt-2.5 text-base font-semibold text-[#303B36]">
                   {d.name}
                 </h2>
-                <p className="mt-0.5 text-xs text-[#6b6159]">
+                <p className="mt-0.5 text-xs text-[#5A6660]">
                   {d.id} ·{" "}
                   <Link
                     href={`/restaurants/${d.restaurant_id}`}
-                    className="underline hover:text-[#d94f2a]"
+                    className="underline hover:text-[#24584B]"
                   >
                     {d.restaurant_id}
                   </Link>
                 </p>
 
-                <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#6b6159]">
-                  <span className="inline-flex items-center gap-1 font-medium text-[#1a1614]">
+                <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#5A6660]">
+                  <span className="inline-flex items-center gap-1 font-medium text-[#303B36]">
                     <Star className="h-3.5 w-3.5 fill-[#e59a28] text-[#e59a28]" />
                     {d.rating.toFixed(1)}
                   </span>
@@ -324,8 +324,8 @@ export default function DiscoverPage() {
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-[#efe9e0] pt-3">
-                <span className="text-base font-bold text-[#1a1614]">
+              <div className="mt-4 flex items-center justify-between border-t border-[#DCE6D9] pt-3">
+                <span className="text-base font-bold text-[#303B36]">
                   {formatRupees(d.price)}
                 </span>
                 <div className="flex items-center gap-2">
