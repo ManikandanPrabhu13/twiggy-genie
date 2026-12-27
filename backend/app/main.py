@@ -25,7 +25,7 @@ _mcp_http_app = mcp_server.streamable_http_app(
     json_response=True,
     transport_security=TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
-        allowed_hosts=["twiggy-genie-api-f1gi.onrender.com:*"],
+        allowed_hosts=["twiggy-genie-api-f1gi.onrender.com", "twiggy-genie-api-f1gi.onrender.com:*"],
         allowed_origins=["https://twiggy-genie-food-ai.vercel.app"],
     ),
 )
