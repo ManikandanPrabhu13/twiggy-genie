@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
+from mcp.server.transport_security import TransportSecuritySettings
 
 from app.api.auth import router as auth_router
 from app.api.catalogue import router as catalogue_router
@@ -22,6 +23,11 @@ _mcp_http_app = mcp_server.streamable_http_app(
     streamable_http_path="/",
     stateless_http=True,
     json_response=True,
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=["twiggy-genie-api-f1gi.onrender.com:*"],
+        allowed_origins=["https://twiggy-genie-food-ai.vercel.app"],
+    ),
 )
 
 
