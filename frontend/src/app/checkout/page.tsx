@@ -17,7 +17,11 @@ export default function CheckoutPage() {
 
   const [preview, setPreview] = useState<CheckoutPreview | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
-  const [addressId, setAddressId] = useState("1");
+  const [addresses, setAddresses] = useState<
+    Array<{ id: number; label: string; address_line1: string; city: string; is_default: boolean }>
+  >([]);
+  const [loadingAddresses, setLoadingAddresses] = useState(false);
+  const [addressId, setAddressId] = useState("");
   const [explicitApproval, setExplicitApproval] = useState(false);
   const [idempotencyKey] = useState<string>(() => generateKey());
   const [confirming, setConfirming] = useState(false);
@@ -27,6 +31,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!cart || cart.items.length === 0 || placedOrder) return;
     setLoadingPreview(true);
+    setLoadingAddresses(true);
     setError(null);
     api
       .previewCheckout(cart.id)
@@ -41,6 +46,22 @@ export default function CheckoutPage() {
         );
       })
       .finally(() => setLoadingPreview(false));
+    api
+      .getAddresses()
+      .then((list) => {
+        setAddresses(list);
+        if (list.length > 0) {
+          const def = list.find((a) => a.is_default) ?? list[0];
+          setAddressId(String(def.id));
+        } else {
+          setAddressId("");
+        }
+      })
+      .catch(() => {
+        setAddresses([]);
+        setAddressId("");
+      })
+      .finally(() => setLoadingAddresses(false));
   }, [cart, placedOrder]);
 
   const handleConfirm = async () => {
@@ -201,15 +222,28 @@ export default function CheckoutPage() {
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[#43504A]">
-                    Delivery Address ID (must belong to Demo User #1)
+                    Delivery Address (must belong to your signed-in account)
                   </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={addressId}
-                    onChange={(e) => setAddressId(e.target.value)}
-                    className="input-field w-full px-3 py-2 text-sm"
-                  />
+                  {loadingAddresses ? (
+                    <p className="py-2 text-xs text-[#5A6660]">Loading saved addresses…</p>
+                  ) : addresses.length > 0 ? (
+                    <select
+                      value={addressId}
+                      onChange={(e) => setAddressId(e.target.value)}
+                      className="input-field w-full px-3 py-2 text-sm"
+                    >
+                      {addresses.map((a) => (
+                        <option key={a.id} value={String(a.id)}>
+                          {a.label} — {a.address_line1}, {a.city}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <p className="rounded-lg border border-[#D6D2C6] bg-[#F4F1E8] px-3 py-2 text-xs text-[#43504A]">
+                      No saved addresses found for your account. Add a delivery address during
+                      session onboarding before confirming an order.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[#43504A]">
@@ -237,7 +271,7 @@ export default function CheckoutPage() {
               </label>
 
               <button
-                disabled={!explicitApproval || confirming}
+                disabled={!explicitApproval || !addressId.trim() || confirming}
                 onClick={() => void handleConfirm()}
                 className="btn-primary mt-5 w-full py-3 text-sm"
               >

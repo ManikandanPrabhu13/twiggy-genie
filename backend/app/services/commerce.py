@@ -103,6 +103,9 @@ class MemoryRepository:
     def add_test_address(self, user_id: int, address_id: int) -> None:
         self.addresses[address_id] = user_id
 
+    async def address_belongs_to_user(self, user_id: int, address_id: int) -> bool:
+        return self.addresses.get(address_id) == user_id
+
     async def create_cart(self, user_id: int, restaurant_id: str) -> dict:
         cart = {
             "id": self.next_cart,
@@ -369,6 +372,17 @@ class SQLAlchemyRepository:
                 for h in hist
             ],
         }
+
+    async def address_belongs_to_user(self, user_id: int, address_id: int) -> bool:
+        from sqlalchemy import select
+        from app.models.user import UserAddress
+
+        address = await self.session.scalar(
+            select(UserAddress.id).where(
+                UserAddress.id == address_id, UserAddress.user_id == user_id
+            )
+        )
+        return address is not None
 
     async def confirm(
         self,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 
 from app.core import database as db
 from app.core.auth import (
@@ -13,6 +14,7 @@ from app.core.auth import (
 )
 from app.core.config import settings
 from app.core.persistence import SQLAlchemyUserProfileStore
+from app.models.user import UserAddress
 
 router = APIRouter(prefix="/api", tags=["auth"])
 
@@ -128,3 +130,83 @@ async def update_profile(
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     return profile.to_dict()
+
+
+class AddressCreateRequest(BaseModel):
+    label: str = Field(default="Home", min_length=1, max_length=60)
+    address_line1: str = Field(..., min_length=1, max_length=300)
+    city: str = Field(..., min_length=1, max_length=60)
+    postal_code: str = Field(default="000000", min_length=1, max_length=20)
+    is_default: bool = False
+
+
+class AddressResponse(BaseModel):
+    id: int
+    label: str
+    address_line1: str
+    city: str
+    postal_code: str
+    is_default: bool
+
+
+@router.get("/addresses", response_model=list[AddressResponse])
+async def list_addresses(
+    user_id: int = Depends(get_current_user_id),
+) -> list[AddressResponse]:
+    """Return only saved delivery addresses belonging to the authenticated user."""
+    if not _require_db_or_dev_fallback():
+        return []
+    assert db._session_factory is not None
+    async with db._session_factory() as session:
+        rows = (
+            await session.scalars(
+                select(UserAddress)
+                .where(UserAddress.user_id == user_id)
+                .order_by(UserAddress.is_default.desc(), UserAddress.id.asc())
+            )
+        ).all()
+        return [
+            AddressResponse(
+                id=row.id,
+                label=row.label,
+                address_line1=row.address_line1,
+                city=row.city,
+                postal_code=row.postal_code,
+                is_default=bool(row.is_default),
+            )
+            for row in rows
+        ]
+
+
+@router.post("/addresses", response_model=AddressResponse, status_code=201)
+async def create_address(
+    body: AddressCreateRequest,
+    user_id: int = Depends(get_current_user_id),
+) -> AddressResponse:
+    """Create a saved delivery address owned by the authenticated user."""
+    if not _require_db_or_dev_fallback():
+        raise HTTPException(
+            503,
+            "Persistent address storage requires DATABASE_URL.",
+        )
+    assert db._session_factory is not None
+    async with db._session_factory() as session:
+        row = UserAddress(
+            user_id=user_id,
+            label=body.label.strip(),
+            address_line1=body.address_line1.strip(),
+            city=body.city.strip(),
+            postal_code=body.postal_code.strip(),
+            is_default=body.is_default,
+        )
+        session.add(row)
+        await session.commit()
+        await session.refresh(row)
+        return AddressResponse(
+            id=row.id,
+            label=row.label,
+            address_line1=row.address_line1,
+            city=row.city,
+            postal_code=row.postal_code,
+            is_default=bool(row.is_default),
+        )

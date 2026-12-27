@@ -170,6 +170,18 @@ export const api = {
       address: string;
     }>("/api/profile", { includeUser: true }),
 
+  getAddresses: () =>
+    request<
+      Array<{
+        id: number;
+        label: string;
+        address_line1: string;
+        city: string;
+        postal_code: string;
+        is_default: boolean;
+      }>
+    >("/api/addresses", { includeUser: true }),
+
   // Chat (Gemini + MCP orchestrator)
   sendChat: (body: ChatRequest) =>
     request<ChatResponse>("/api/chat", {

@@ -936,6 +936,16 @@ def create_mcp_server(
 
             require_high_value_confirmation(total, high_value_confirmed=high_value_confirmed)
 
+            # Verify address ownership BEFORE consuming the single-use confirmation_id
+            # so a failed address check does not burn a valid confirmation token.
+            checker = getattr(svc.repo, "address_belongs_to_user", None)
+            if checker is not None and not await checker(uid, aid):
+                raise PolicyViolation(
+                    "User address not found.",
+                    code="not_found",
+                    status_code=404,
+                )
+
             # Atomically consume only after all validations succeed.
             try:
                 consumed_id = await _consume_confirmation(
