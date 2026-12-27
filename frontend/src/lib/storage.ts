@@ -51,6 +51,10 @@ export function savePreferences(prefs: UserPreferences): void {
   safeWrite(PREFS_KEY, JSON.stringify(prefs));
 }
 
+export function clearStoredPreferences(): void {
+  safeWrite(PREFS_KEY, null);
+}
+
 export function loadStoredCartId(): number | null {
   const raw = safeRead(CART_KEY);
   if (!raw) return null;

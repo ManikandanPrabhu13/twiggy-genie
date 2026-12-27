@@ -3,8 +3,12 @@
 import { useEffect, useState } from "react";
 import { Loader2, LogOut, ShieldCheck, Sparkles } from "lucide-react";
 import { ApiError, api, getAuthToken, setAuthToken } from "@/lib/api";
-import { clearStoredConversationId } from "@/lib/storage";
-import { CITIES, KNOWN_ALLERGENS } from "@/lib/types";
+import {
+  DEFAULT_PREFERENCES,
+  clearStoredConversationId,
+  clearStoredPreferences,
+} from "@/lib/storage";
+import { CITIES, KNOWN_ALLERGENS, type VegType } from "@/lib/types";
 import { useApp } from "./AppContext";
 
 interface ProfileSummary {
@@ -21,7 +25,7 @@ export function AuthOnboarding({
 }: {
   onAuthenticated?: (profile: ProfileSummary) => void;
 }) {
-  const { setConversationId } = useApp();
+  const { setConversationId, resetCartState, updatePreferences } = useApp();
   const [checking, setChecking] = useState(true);
   const [profile, setProfile] = useState<ProfileSummary | null>(null);
   const [diet, setDiet] = useState<"veg" | "jain" | "eggetarian" | "nonveg">("veg");
@@ -42,17 +46,34 @@ export function AuthOnboarding({
       .getProfile()
       .then((loaded) => {
         setProfile(loaded);
+        const mappedVeg: VegType | "" =
+          loaded.diet === "eggetarian"
+            ? "egg"
+            : loaded.diet === "veg" || loaded.diet === "nonveg"
+              ? loaded.diet
+              : "";
+        updatePreferences({
+          ...DEFAULT_PREFERENCES,
+          veg_type: mappedVeg,
+          jain_friendly: loaded.diet === "jain",
+          allergens: loaded.allergens ?? [],
+          city: loaded.city ?? "",
+          max_budget: loaded.budget ?? "",
+        });
         onAuthenticated?.(loaded);
       })
       .catch(() => {
-        // Clear invalid or expired token and stale conversation ID.
+        // Clear invalid or expired token, stale conversation ID, cached cart, and profile prefs.
         setAuthToken(null);
         clearStoredConversationId();
+        clearStoredPreferences();
         setConversationId(null);
+        resetCartState();
+        updatePreferences(DEFAULT_PREFERENCES);
         setProfile(null);
       })
       .finally(() => setChecking(false));
-  }, [onAuthenticated, setConversationId]);
+  }, [onAuthenticated, resetCartState, setConversationId, updatePreferences]);
 
   const toggleAllergen = (a: string) => {
     setAllergens((prev) =>
@@ -78,10 +99,26 @@ export function AuthOnboarding({
         address: address.trim(),
       });
       setAuthToken(token);
-      // Always start a new evaluation session with a fresh conversation.
+      // Always start a new evaluation session with fresh conversation, cart, and preferences.
       clearStoredConversationId();
+      clearStoredPreferences();
       setConversationId(null);
+      resetCartState();
       const loaded = await api.getProfile();
+      const mappedVeg: VegType | "" =
+        loaded.diet === "eggetarian"
+          ? "egg"
+          : loaded.diet === "veg" || loaded.diet === "nonveg"
+            ? loaded.diet
+            : "";
+      updatePreferences({
+        ...DEFAULT_PREFERENCES,
+        veg_type: mappedVeg,
+        jain_friendly: loaded.diet === "jain",
+        allergens: loaded.allergens ?? [],
+        city: loaded.city ?? "",
+        max_budget: loaded.budget ?? "",
+      });
       setProfile(loaded);
       onAuthenticated?.(loaded);
     } catch (err) {
@@ -100,7 +137,10 @@ export function AuthOnboarding({
   const handleLogout = () => {
     setAuthToken(null);
     clearStoredConversationId();
+    clearStoredPreferences();
     setConversationId(null);
+    resetCartState();
+    updatePreferences(DEFAULT_PREFERENCES);
     setProfile(null);
     setError(null);
   };

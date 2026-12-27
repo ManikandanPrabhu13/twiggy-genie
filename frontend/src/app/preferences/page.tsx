@@ -3,7 +3,7 @@
 import { AlertTriangle, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/components/AppContext";
-import { DEMO_USER_ID, DEMO_USER_LABEL } from "@/lib/api";
+import { DEMO_USER_LABEL } from "@/lib/api";
 import { CITIES, KNOWN_ALLERGENS, type VegType } from "@/lib/types";
 
 export default function PreferencesPage() {
@@ -210,16 +210,16 @@ export default function PreferencesPage() {
         </div>
       </section>
 
-      {/* Demo Auth Disclosure */}
+      {/* Session Auth Disclosure */}
       <section className="card-subtle mt-5 p-4 text-xs text-[#43504A]">
         <p className="font-semibold text-[#303B36]">
-          Development Identity: {DEMO_USER_LABEL}
+          Authentication: {DEMO_USER_LABEL}
         </p>
         <p className="mt-1 leading-relaxed">
-          This demo sends <code>X-User-ID: {DEMO_USER_ID}</code> from the centralized API
-          client to match the current backend placeholder header. This is{" "}
-          <strong>not production authentication</strong> and must not be deployed publicly
-          until real auth/token verification is implemented.
+          Authenticated requests use your verified <code>Authorization: Bearer</code>{" "}
+          session token issued by <code>POST /api/eval/token</code> — never a hardcoded
+          shared user ID. Logging out or starting a new session clears cached preferences,
+          cart state, and conversation history.
         </p>
       </section>
     </div>
