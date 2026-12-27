@@ -1,46 +1,153 @@
 # Evaluation Report — Twiggy Genie
 
-## Summary
+## 1. Evaluation Summary
 
-Twiggy Genie was evaluated across **40 intents** (`dataset/intents.json`) using the reproducible offline harness (`scripts/eval_intents.py`), alongside automated unit/integration tests and targeted live Render MCP checks.
+Twiggy Genie was evaluated using:
+- The supplied 40-intent dataset.
+- The deterministic evaluation runner.
+- Automated backend tests.
+- Frontend type checking and production build.
+- Targeted checks against the deployed Render backend and MCP server.
 
-## Deterministic Guardrail Evaluation (`scripts/eval_intents.py`)
+The evaluation distinguishes deterministic guardrail verification from live LLM behavior.
+
+## 2. Dataset
+
+| Dataset component | Count |
+|---|---:|
+| Restaurants | 120 |
+| Dishes | 3,000 |
+| Sample intents | 40 |
+
+Dataset source:
+- `dataset/restaurants.json`
+- `dataset/dishes.json`
+- `dataset/intents.json`
+
+## 3. Deterministic Intent Evaluation
+
+**Runner:** `scripts/eval_intents.py`
 
 | Metric | Result |
+|---|---:|
+| Total intents | 40 |
+| Passed intents | 40 |
+| Failed intents | 0 |
+| Task success rate | 100% |
+| Constraint violations | 0 |
+| Average tool calls | 1.0 |
+| Average latency | 1.462 ms |
+| Evaluation mode | `deterministic_guardrails_only` |
+| Live Gemini evaluation | Not performed |
+| Real customer ordering | Not tested |
+| LLM token cost | Not measured |
+
+### Interpretation
+
+The 40/40 result represents successful execution of the deterministic evaluation checks.
+
+It does not represent:
+- 40 successful live Gemini conversations.
+- 40 real MCP client sessions.
+- Real restaurant deliveries.
+- A measured production LLM latency or cost benchmark.
+
+No LLM tokens were consumed by this offline deterministic evaluation.
+
+## 4. Automated Backend Tests
+
+**Command:**
+
+```bash
+python -m pytest backend/tests -q
+```
+
+**Recorded result:**
+
+- 121 passed.
+- 6 skipped.
+
+### Skipped tests
+
+| Test group | Count | Reason |
+|---|---:|---|
+| PostgreSQL integration tests | 5 | Require `POSTGRES_TEST_URL` |
+| Live Gemini function-calling test | 1 | Requires `GEMINI_API_KEY` and network access |
+| **Total skipped** | **6** | |
+
+The skipped tests are not counted as passed.
+
+## 5. Frontend Verification
+
+The following frontend checks were completed successfully:
+
+- TypeScript type checking.
+- Next.js production build.
+
+## 6. Production Verification
+
+The deployed application was checked using the following production services:
+
+| Component | URL |
 |---|---|
-| `intents_total` | **40** |
-| `intents_passed` | **40** |
-| `task_success_rate` | **1.00 (100%)** |
-| `constraint_violations` | **0** |
-| `avg_tool_calls` | **1.0** |
-| `avg_latency_ms` | **0.888 ms** |
-| `evaluation_type` | `deterministic_guardrails_only` |
-| `live_gemini_tested` | `false` |
-| `real_ordering_tested` | `false` |
-| `estimated_llm_cost_usd` | `null` (offline; no LLM tokens consumed) |
+| Frontend | https://twiggy-genie-food-ai.vercel.app/ |
+| Backend | https://twiggy-genie-api-f1gi.onrender.com/ |
+| MCP endpoint | https://twiggy-genie-api-f1gi.onrender.com/mcp/ |
+| Readiness endpoint | https://twiggy-genie-api-f1gi.onrender.com/ready |
 
-> **Honesty note:** This 40/40 deterministic result evaluates intent extraction, recommendation filtering, and diet/allergen safety guardrails **only**. It does **not** measure live Gemini tool-calling accuracy or real external food ordering.
+### Verified checks
 
-## Automated Backend Test Suite (`pytest backend/tests -q`)
+- Backend readiness endpoint returned HTTP 200.
+- PostgreSQL connectivity was available at the time of verification.
+- MCP initialization succeeded.
+- MCP tool discovery returned 27 tools.
+- All eight mandatory commerce tools were present.
+- The evaluation-token contract was checked for vegetarian, Jain, eggetarian and non-vegetarian profiles.
+- `build_meal_combo` returned a structured result in an authenticated read-only check.
+- `compare_best_value` returned a structured result in an authenticated read-only check.
+- The frontend returned HTTP 200.
 
-- **105 passed, 6 skipped** (10.22s).
-- **Skipped (6):**
-  - 5 PostgreSQL integration tests (`test_postgres_integration.py`) — require `POSTGRES_TEST_URL`.
-  - 1 live Gemini function-calling test (`test_live_gemini_function_calling_cycle`) — requires `GEMINI_API_KEY` and network access.
+No real customer order was placed during these checks.
 
-## Live Deployment Checks (Render)
+## 7. Known Limitations
 
-- `GET /ready` → `200 {"status":"ready","database":"available","catalogue":"synthetic_dataset"}`
-- `POST /api/eval/token` → verified fresh isolated users (`User A: nonveg`, `User B: veg`)
-- `POST /mcp/` → verified `tools/list`, `search_restaurants(city="Chennai", max_budget=1500)`, `get_menu("R012")`, `add_to_cart(dish_id="D0285", quantity=1)` (auto-created cart), `view_cart`, and `preview_order` (**no order placed**).
+### Deterministic versus live AI evaluation
 
-## Known Limitations
+The sample-intent evaluation verifies deterministic application behavior. A complete live Gemini evaluation remains future work.
 
-- **Delivery ETA (`max_eta_minutes`)**: Unsupported — the dataset has no delivery ETA field (only dish `prep_minutes`). Returned honestly in `unsupported_filters`.
-- **Allergen / ingredient completeness**: Incomplete in the synthetic dataset. Missing allergen entries mean **unknown**, never certified safe.
-- **Budget semantics (`max_budget`)**: Filters restaurants by their cheapest available menu dish price (`menu_dish_prices`), not a guaranteed total meal cost.
-- **Frontend build check**: `npm` is not installed in this sandbox environment; `npm run typecheck` and `npm run build` must be verified locally or in Vercel/CI.
+### PostgreSQL integration coverage
 
-## Three-Line Submission Summary
+Five PostgreSQL integration tests were skipped because a dedicated `POSTGRES_TEST_URL` was not configured for the test run.
 
-Twiggy Genie is a secure, Gemini-powered AI food discovery and ordering assistant built on FastAPI, PostgreSQL, Next.js, and a Streamable HTTP MCP server with 8 competition-required tools. It enforces per-user Bearer authentication, unified preference resolution with provenance, hard dietary/allergen guardrails, and expiring single-use checkout confirmations with separate approval for orders above ₹2,000. All security controls are enforced in backend code and verified through 105 automated tests, a 40-intent deterministic guardrail evaluation, and live Render MCP checks.
+### Allergen data completeness
+
+The synthetic dataset does not contain complete ingredient-level allergen information for every dish. Missing information is treated as unknown and is not presented as a guarantee of safety.
+
+### Delivery ETA
+
+ETA calculation uses preparation time, dispatch buffer and distance-based travel time when the required coordinates are available. If coordinates are missing, the system does not fabricate an ETA and reports the filter as unsupported.
+
+### Budget semantics
+
+Restaurant discovery's `max_budget` filter is based on the cheapest available dish price at a restaurant. It does not guarantee that a complete cart or meal combination will remain under that amount.
+
+### External MCP client compatibility
+
+The production MCP endpoint and tool discovery were checked. Separate end-to-end compatibility testing with every external MCP client, such as Claude Desktop or Cursor, was not part of the recorded final verification.
+
+## 8. Final Assessment
+
+The project demonstrates:
+- A deployed FastAPI commerce backend.
+- A remote Streamable HTTP MCP server.
+- All eight required commerce tools.
+- User-scoped authentication and commerce operations.
+- Backend-enforced dietary and allergen checks.
+- Explicit, expiring checkout confirmation.
+- Smart meal combination and best-value comparison.
+- A deterministic 40-intent evaluation.
+- Automated backend and frontend verification.
+
+The principal remaining evaluation improvements are live Gemini end-to-end testing, PostgreSQL integration execution in a configured environment, and broader external MCP client compatibility testing.
+
+**The results in this report describe the recorded verification run and should not be interpreted as live LLM or real-world delivery benchmarks.**
