@@ -22,7 +22,12 @@ def create_engine(db_url: str | None = None):
     ``db_url`` is optional so callers (e.g. tests) can inject a different URL.
     """
     url = db_url or settings.database_url
-    return create_async_engine(url, echo=settings.app_debug)
+    return create_async_engine(
+        url,
+        echo=settings.app_debug,
+        pool_pre_ping=True,
+        pool_recycle=300,
+    )
 
 
 def create_session_factory(engine):

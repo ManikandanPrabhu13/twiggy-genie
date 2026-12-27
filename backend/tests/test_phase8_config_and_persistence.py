@@ -55,3 +55,14 @@ def test_checkout_confirmation_model_and_migration_present():
     assert 'down_revision = "initial"' in text
     assert 'op.create_table(\n        "checkout_confirmations"' in text
     assert 'op.drop_table("checkout_confirmations")' in text
+
+
+def test_create_engine_enables_pool_pre_ping_and_recycle():
+    from app.core.database import create_engine
+
+    engine = create_engine("postgresql+asyncpg://user:pass@localhost:5432/twiggy_genie")
+    try:
+        assert engine.sync_engine.pool._pre_ping is True
+        assert engine.sync_engine.pool._recycle == 300
+    finally:
+        engine.sync_engine.dispose()
