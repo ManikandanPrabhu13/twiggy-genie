@@ -27,8 +27,8 @@ KNOWN_ALLERGENS: tuple[str, ...] = (
 )
 
 _BUDGET_RE = re.compile(r"(?:under|below|max|less\s+than|within)\s*(?:₹|rs\.?|inr)?\s*(\d{2,5})", re.I)
-_EXPLICIT_NONVEG_RE = re.compile(r"\b(non[\s-]?veg|nonvegetarian)\b", re.I)
-_EXPLICIT_VEG_RE = re.compile(r"\b(veg|vegetarian)\b", re.I)
+_EXPLICIT_NONVEG_RE = re.compile(r"\bnon[\s-]?(?:vegetarian|veg)\b", re.I)
+_EXPLICIT_VEG_RE = re.compile(r"(?<!non-)(?<!non )(?<!non)\b(?:vegetarian|veg)\b", re.I)
 _EXPLICIT_EGG_RE = re.compile(r"\b(eggetarian|egg[\s-]?only)\b", re.I)
 _JAIN_RE = re.compile(r"\bjain\b", re.I)
 _LOW_SPICE_RE = re.compile(r"\b(low\s+spice|mild|not\s+spicy|no\s+spice)\b", re.I)
