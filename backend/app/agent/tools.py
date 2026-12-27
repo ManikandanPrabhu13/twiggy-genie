@@ -1,4 +1,4 @@
-"""Bridge exposing the existing MCPServer tools to Gemini function calling."""
+"""Bridge exposing the exact 8 competition MCP tools to Gemini function calling."""
 
 from __future__ import annotations
 
@@ -8,7 +8,21 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 
+from app.mcp.auth import authenticated_user_context
+
 logger = logging.getLogger(__name__)
+
+# Strict allowlist: Gemini may see and invoke ONLY these 8 competition tools.
+COMPETITION_TOOLS: frozenset[str] = frozenset({
+    "search_restaurants",
+    "get_menu",
+    "add_to_cart",
+    "view_cart",
+    "preview_order",
+    "place_order",
+    "track_order",
+    "cancel_order",
+})
 
 
 def _clean_json_schema(schema: dict[str, Any] | None) -> dict[str, Any]:
@@ -41,7 +55,7 @@ def _clean_json_schema(schema: dict[str, Any] | None) -> dict[str, Any]:
 
 
 class MCPToolBridge:
-    """Dynamically wraps MCPServer tools as Gemini declarations and executes them."""
+    """Wraps strictly the 8 competition MCP tools and executes them with verified auth."""
 
     def __init__(self, mcp_server: MCPServer):
         self._server = mcp_server
@@ -56,31 +70,49 @@ class MCPToolBridge:
     async def list_tool_names(self) -> set[str]:
         if self._cached_names is None:
             tools = await self._server.list_tools()
-            self._cached_names = {t.name for t in tools}
+            self._cached_names = {t.name for t in tools if t.name in COMPETITION_TOOLS}
         return self._cached_names
 
     async def build_gemini_tools(self) -> list[Any]:
-        """Convert registered MCP tools into google.genai types.Tool objects (cached)."""
+        """Convert ONLY the 8 competition MCP tools into Gemini FunctionDeclarations."""
         if self._cached_gemini_tools is not None:
             return self._cached_gemini_tools
 
         from google.genai import types
 
         mcp_tools = await self._server.list_tools()
-        self._cached_names = {t.name for t in mcp_tools}
+        allowed_tools = [t for t in mcp_tools if t.name in COMPETITION_TOOLS]
+        self._cached_names = {t.name for t in allowed_tools}
         declarations = [
             types.FunctionDeclaration(
                 name=t.name,
                 description=t.description or "",
-                parameters=_clean_json_schema(getattr(t, "input_schema", None) or getattr(t, "parameters", None)),
+                parameters=_clean_json_schema(
+                    getattr(t, "input_schema", None) or getattr(t, "parameters", None)
+                ),
             )
-            for t in mcp_tools
+            for t in allowed_tools
         ]
         self._cached_gemini_tools = [types.Tool(function_declarations=declarations)]
         return self._cached_gemini_tools
 
-    async def execute_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        """Invoke an MCP tool safely and return a normalized JSON dictionary."""
+    async def execute_tool(
+        self,
+        name: str,
+        arguments: dict[str, Any],
+        *,
+        user_id: int,
+    ) -> dict[str, Any]:
+        """Invoke an allowlisted MCP tool inside authenticated_user_context(user_id)."""
+        if name not in COMPETITION_TOOLS:
+            return {
+                "ok": False,
+                "error": {
+                    "code": "tool_not_allowed",
+                    "status_code": 403,
+                    "message": f"Tool '{name}' is not allowed for the Gemini agent.",
+                },
+            }
         names = await self.list_tool_names()
         if name not in names:
             return {
@@ -92,7 +124,8 @@ class MCPToolBridge:
                 },
             }
         try:
-            result = await self._server.call_tool(name, arguments)
+            with authenticated_user_context(user_id):
+                result = await self._server.call_tool(name, arguments)
             structured = getattr(result, "structured_content", None)
             if isinstance(structured, dict):
                 return structured

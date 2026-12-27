@@ -35,7 +35,22 @@ class ConversationState:
     last_dishes: list[dict[str, Any]] = field(default_factory=list)
     active_cart_id: int | None = None
     pending_checkout: dict[str, Any] | None = None
+    # Server-controlled confirmation approvals bound to confirmation_id + cart_fingerprint.
+    approved_confirmation_id: str | None = None
+    approved_fingerprint: str | None = None
+    high_value_approved_confirmation_id: str | None = None
+    high_value_approved_fingerprint: str | None = None
     updated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+    def clear_approvals(self) -> None:
+        self.approved_confirmation_id = None
+        self.approved_fingerprint = None
+        self.high_value_approved_confirmation_id = None
+        self.high_value_approved_fingerprint = None
+
+    def invalidate_pending_checkout(self) -> None:
+        self.pending_checkout = None
+        self.clear_approvals()
 
     def add_message(self, role: str, content: str) -> None:
         self.messages.append(ConversationMessage(role=role, content=content))

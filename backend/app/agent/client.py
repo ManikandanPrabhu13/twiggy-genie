@@ -27,12 +27,14 @@ class GeminiUnavailableError(Exception):
 class ToolCallRequest:
     name: str
     args: dict[str, Any] = field(default_factory=dict)
+    call_id: str | None = None
 
 
 @dataclass
 class GeminiResult:
     text: str = ""
     tool_calls: list[ToolCallRequest] = field(default_factory=list)
+    model_content: Any | None = None
 
 
 class GeminiClient:
@@ -47,7 +49,7 @@ class GeminiClient:
         client: Any | None = None,
     ):
         self._api_key = (settings.gemini_api_key if api_key is None else api_key).strip()
-        self.model = (settings.gemini_model if model is None else model).strip() or "gemini-2.0-flash"
+        self.model = (settings.gemini_model if model is None else model).strip() or "gemini-3.5-flash-lite"
         self.timeout_seconds = timeout_seconds
         self._client = client
 
@@ -123,11 +125,29 @@ class GeminiClient:
             name = getattr(fc, "name", "")
             raw_args = getattr(fc, "args", None)
             args = dict(raw_args) if isinstance(raw_args, dict) else {}
+            call_id = getattr(fc, "id", None)
             if name:
-                calls.append(ToolCallRequest(name=name, args=args))
+                calls.append(ToolCallRequest(name=name, args=args, call_id=call_id))
 
-        text = getattr(response, "text", None)
-        if isinstance(text, str) and text.strip():
-            text_parts.append(text.strip())
+        candidates = getattr(response, "candidates", None) or []
+        model_content = getattr(candidates[0], "content", None) if candidates else None
 
-        return GeminiResult(text="\n".join(text_parts), tool_calls=calls)
+        # Extract text parts directly from model_content to avoid the google-genai
+        # warning emitted by response.text when function_call parts are present.
+        if model_content is not None:
+            for part in getattr(model_content, "parts", None) or []:
+                if getattr(part, "function_call", None) is not None:
+                    continue
+                part_text = getattr(part, "text", None)
+                if isinstance(part_text, str) and part_text.strip():
+                    text_parts.append(part_text.strip())
+        elif not calls:
+            text = getattr(response, "text", None)
+            if isinstance(text, str) and text.strip():
+                text_parts.append(text.strip())
+
+        return GeminiResult(
+            text="\n".join(text_parts),
+            tool_calls=calls,
+            model_content=model_content,
+        )

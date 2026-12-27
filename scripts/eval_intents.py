@@ -86,8 +86,16 @@ def run_evals() -> dict:
         "constraint_violations": violations,
         "avg_tool_calls": round(total_tool_calls / max(1, total), 2),
         "avg_latency_ms": round(avg_ms, 3),
-        "llm_mode": "deterministic_offline (GEMINI_API_KEY not configured)",
+        "evaluation_type": "deterministic_guardrails_only",
+        "llm_mode": "deterministic_offline (does not invoke Gemini or place orders)",
+        "live_gemini_tested": False,
+        "real_ordering_tested": False,
         "estimated_llm_cost_usd": None,
+        "note": (
+            "This script evaluates deterministic intent extraction, recommendation, "
+            "and diet/allergen safety guardrails only. It does NOT represent live "
+            "Gemini agent or end-to-end ordering success."
+        ),
     }
 
 

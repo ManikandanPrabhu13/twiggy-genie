@@ -783,11 +783,20 @@ def create_mcp_server(
 
     @server.tool(
         name="view_cart",
-        description="Retrieve the authenticated user's cart with authoritative catalogue pricing.",
+        description=(
+            "Retrieve the authenticated user's cart with authoritative catalogue pricing. "
+            "If cart_id is omitted (e.g., when no active cart exists yet), returns an empty cart status."
+        ),
     )
-    async def view_cart(cart_id: int) -> dict[str, Any]:
+    async def view_cart(cart_id: int | None = None) -> dict[str, Any]:
         async def _op(svc: CommerceService) -> dict[str, Any]:
             uid, _ = await resolve_authenticated_user_async()
+            if cart_id is None:
+                return _ok({
+                    "cart": None,
+                    "items": [],
+                    "message": "No active cart found for the authenticated user.",
+                })
             return _ok({"cart": await svc.cart(uid, cart_id)})
 
         return await _run_commerce(_op)

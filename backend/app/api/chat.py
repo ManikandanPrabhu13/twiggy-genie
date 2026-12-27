@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.agent import GeminiUnavailableError, TwiggyAgent
+from app.api.auth import get_current_user_id
 from app.schemas.chat import (
     ChatRequest,
     ChatResponse,
@@ -19,15 +20,10 @@ def get_agent() -> TwiggyAgent:
     return _default_agent
 
 
-async def chat_user_id(x_user_id: int = Header(default=1, ge=1)) -> int:
-    """Temporary identity header matching the commerce route boundary."""
-    return x_user_id
-
-
 @router.post("/chat", response_model=ChatResponse)
 async def chat(
     body: ChatRequest,
-    user_id: int = Depends(chat_user_id),
+    user_id: int = Depends(get_current_user_id),
     agent: TwiggyAgent = Depends(get_agent),
 ) -> ChatResponse:
     try:
@@ -62,7 +58,7 @@ async def chat(
 @router.get("/chat/{conversation_id}", response_model=ConversationDetailResponse)
 async def get_conversation(
     conversation_id: str,
-    user_id: int = Depends(chat_user_id),
+    user_id: int = Depends(get_current_user_id),
     agent: TwiggyAgent = Depends(get_agent),
 ) -> ConversationDetailResponse:
     try:
@@ -77,7 +73,7 @@ async def get_conversation(
 @router.delete("/chat/{conversation_id}")
 async def delete_conversation(
     conversation_id: str,
-    user_id: int = Depends(chat_user_id),
+    user_id: int = Depends(get_current_user_id),
     agent: TwiggyAgent = Depends(get_agent),
 ) -> dict[str, bool]:
     try:

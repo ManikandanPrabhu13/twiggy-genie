@@ -15,8 +15,9 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppContext";
+import { AuthOnboarding } from "@/components/AuthOnboarding";
 import { ErrorBanner, formatRupees } from "@/components/Badges";
-import { ApiError, api } from "@/lib/api";
+import { ApiError, api, getAuthToken } from "@/lib/api";
 import type { CheckoutPreview, ToolExecutionSummary } from "@/lib/types";
 
 interface ChatMessageItem {
@@ -50,7 +51,12 @@ export default function AssistantPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<{ status: number; message: string } | null>(null);
   const [hydrating, setHydrating] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setAuthenticated(Boolean(getAuthToken()));
+  }, []);
 
   useEffect(() => {
     scrollEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -157,7 +163,7 @@ export default function AssistantPage() {
             AI Food Assistant
           </h1>
           <p className="text-xs text-[#6b6159]">
-            Powered by Gemini &amp; 19 policy-gated MCP tools · Explicit confirmation required for orders
+            Powered by Gemini &amp; 8 policy-gated MCP tools · Explicit confirmation required for orders
           </p>
         </div>
         {(messages.length > 0 || conversationId) && (
@@ -173,6 +179,21 @@ export default function AssistantPage() {
 
       {/* Scrollable conversation area */}
       <div className="flex-1 overflow-y-auto px-5 py-6 lg:px-8">
+        <div className="mb-5">
+          <AuthOnboarding
+            onAuthenticated={() => {
+              setAuthenticated(true);
+              void refreshCart();
+            }}
+          />
+        </div>
+
+        {!authenticated && (
+          <p className="mb-4 text-center text-xs text-[#6b6159]">
+            Start an evaluation session above to chat with Twiggy Genie, manage your cart, and place orders.
+          </p>
+        )}
+
         {hydrating && (
           <div className="flex items-center gap-2 text-sm text-[#6b6159]">
             <Loader2 className="h-4 w-4 animate-spin text-[#d94f2a]" />

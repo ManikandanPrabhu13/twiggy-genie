@@ -37,7 +37,7 @@ class Settings(BaseSettings):
 
     # Gemini API
     gemini_api_key: str = Field("", alias="GEMINI_API_KEY")
-    gemini_model: str = Field("gemini-2.0-flash", alias="GEMINI_MODEL")
+    gemini_model: str = Field("gemini-3.5-flash-lite", alias="GEMINI_MODEL")
 
     # CORS
     cors_origins: str = Field("http://localhost:3000", alias="CORS_ORIGINS")

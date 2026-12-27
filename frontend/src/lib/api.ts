@@ -25,13 +25,36 @@ export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
 ).replace(/\/$/, "");
 
+const AUTH_TOKEN_KEY = "twiggy_genie_auth_token";
+
+export function getAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (token) {
+      window.localStorage.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      window.localStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 /**
- * DEVELOPMENT DEMO IDENTITY ONLY — NOT PRODUCTION AUTHENTICATION.
- * The current backend accepts an X-User-ID header as a temporary boundary.
- * Do not deploy publicly with this trust model.
+ * Legacy label preserved for UI display only. Authenticated requests use the
+ * user's verified Bearer token — never a hardcoded shared user ID.
  */
 export const DEMO_USER_ID = 1;
-export const DEMO_USER_LABEL = "Demo User #1 (dev only)";
+export const DEMO_USER_LABEL = "Bearer Auth Session";
 
 export class ApiError extends Error {
   status: number;
@@ -73,10 +96,17 @@ async function request<T>(
   options: RequestInit & { includeUser?: boolean } = {}
 ): Promise<T> {
   const { includeUser = false, headers, ...rest } = options;
+  const token = includeUser ? getAuthToken() : null;
+  if (includeUser && !token) {
+    throw new ApiError(
+      401,
+      "Authentication required. Sign in or mint a session token via POST /api/eval/token."
+    );
+  }
   const mergedHeaders: Record<string, string> = {
     Accept: "application/json",
     ...(rest.body ? { "Content-Type": "application/json" } : {}),
-    ...(includeUser ? { "X-User-ID": String(DEMO_USER_ID) } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(headers as Record<string, string> | undefined),
   };
 
@@ -116,6 +146,29 @@ export const api = {
   // Health & readiness
   getHealth: () => request<{ status: string; project: string }>("/health"),
   getReady: () => request<ReadinessResponse>("/ready"),
+
+  // Evaluation / demo authentication (not production signup/login)
+  mintEvalToken: (body: {
+    diet: "veg" | "jain" | "eggetarian" | "nonveg";
+    allergens: string[];
+    city: string;
+    budget: number;
+    address?: string;
+  }) =>
+    request<{ token: string }>("/api/eval/token", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  getProfile: () =>
+    request<{
+      user_id: number;
+      diet: string;
+      allergens: string[];
+      city: string;
+      budget: number;
+      address: string;
+    }>("/api/profile", { includeUser: true }),
 
   // Chat (Gemini + MCP orchestrator)
   sendChat: (body: ChatRequest) =>
