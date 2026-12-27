@@ -69,3 +69,7 @@ export function loadStoredConversationId(): string | null {
 export function saveStoredConversationId(id: string | null): void {
   safeWrite(CONVERSATION_KEY, id);
 }
+
+export function clearStoredConversationId(): void {
+  safeWrite(CONVERSATION_KEY, null);
+}

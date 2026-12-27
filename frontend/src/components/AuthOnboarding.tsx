@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { Loader2, LogOut, ShieldCheck, Sparkles } from "lucide-react";
 import { ApiError, api, getAuthToken, setAuthToken } from "@/lib/api";
+import { clearStoredConversationId } from "@/lib/storage";
 import { CITIES, KNOWN_ALLERGENS } from "@/lib/types";
+import { useApp } from "./AppContext";
 
 interface ProfileSummary {
   user_id: number;
@@ -19,6 +21,7 @@ export function AuthOnboarding({
 }: {
   onAuthenticated?: (profile: ProfileSummary) => void;
 }) {
+  const { setConversationId } = useApp();
   const [checking, setChecking] = useState(true);
   const [profile, setProfile] = useState<ProfileSummary | null>(null);
   const [diet, setDiet] = useState<"veg" | "jain" | "eggetarian" | "nonveg">("veg");
@@ -42,12 +45,14 @@ export function AuthOnboarding({
         onAuthenticated?.(loaded);
       })
       .catch(() => {
-        // Clear invalid or expired token and return to onboarding.
+        // Clear invalid or expired token and stale conversation ID.
         setAuthToken(null);
+        clearStoredConversationId();
+        setConversationId(null);
         setProfile(null);
       })
       .finally(() => setChecking(false));
-  }, [onAuthenticated]);
+  }, [onAuthenticated, setConversationId]);
 
   const toggleAllergen = (a: string) => {
     setAllergens((prev) =>
@@ -73,6 +78,9 @@ export function AuthOnboarding({
         address: address.trim(),
       });
       setAuthToken(token);
+      // Always start a new evaluation session with a fresh conversation.
+      clearStoredConversationId();
+      setConversationId(null);
       const loaded = await api.getProfile();
       setProfile(loaded);
       onAuthenticated?.(loaded);
@@ -91,6 +99,8 @@ export function AuthOnboarding({
 
   const handleLogout = () => {
     setAuthToken(null);
+    clearStoredConversationId();
+    setConversationId(null);
     setProfile(null);
     setError(null);
   };
